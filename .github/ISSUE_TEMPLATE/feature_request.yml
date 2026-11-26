@@ -1,0 +1,30 @@
+name: Feature or Roadmap Proposal
+description: Suggest a new diagnostic collector, UI enhancement, accessibility improvement, or tuning profile.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Bloat Pattern
+      description: What Windows overhead, telemetry, startup behavior, or UX gap should Spidown measure?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed Diagnostic & Safe Rollback
+      description: How can Spidown measure it read-only first, explain trade-offs clearly, and revert cleanly?
+    validations:
+      required: true
+  - type: dropdown
+    id: tier
+    attributes:
+      label: Expected Safety Tier
+      options:
+        - Safe (ok) — purely regenerable cache or harmless telemetry
+        - Caution (warn) — disables a feature with documented trade-offs
+        - Protected (bad) — add to hard-locked safety allowlist
+        - Read-Only Telemetry (info) / UI / Accessibility
+    validations:
+      required: true

@@ -8,10 +8,11 @@ This document defines the visual language, user experience principles, and JSON 
 
 1. **Focused Dark & Light Instrument Surface:**
    - Single neutral slate ramp + single Cobalt accent (`#3b82f6` / `#2563eb`) + strict semantic tokens (`ok`, `warn`, `bad`).
-   - Uses `Segoe UI Variable Display` / `Segoe UI` and `Cascadia Mono` / `Cascadia Code` monospace with `tabular-nums` for disk GB, RAM MB, PIDs, and PowerShell scripts.
-   - Zero emoji in UI chrome — relies exclusively on Lucide vector iconography and clean color indicators.
+   - Uses `Segoe UI Variable Text` / `Segoe UI` and `Cascadia Mono` / `Cascadia Code` monospace with `tabular-nums` for disk GB, RAM MB, PIDs, and PowerShell scripts.
+   - Zero emoji in UI chrome — relies exclusively on inline monochrome `<svg>` icons (zero external CDN requests) and clear text badges.
 2. **Zero Surprise Interactions:**
-   - Sticky impact summary bar shows selected Disk, RAM, and Task counts with a **Preview Full Script** button (`POST /api/preview`) to audit the exact combined Apply + Revert PowerShell scripts before confirming.
+   - Sticky action bar shows selected Disk, RAM, and Tweak counts along with conditional Caution / Admin UAC badges, **Preview Script** (`POST /api/preview`), and **Apply**.
+   - System Pulse includes a **Hide IP** privacy switch (`#mcpHideChk`) to mask the localhost MCP endpoint when screen-sharing or recording.
    - Protected OS-critical components (`tier: "bad", locked: true`) render with a Lock icon and cannot be selected or mutated.
    - Read-only telemetry rows (`tier: "info", locked: true`) provide active process tree visibility without risk of accidental termination.
 3. **Command Inspector Drawer:**

@@ -1,0 +1,24 @@
+name: Rule Suggestion / False-Positive Fix
+description: Propose adding a Windows cache, bloat service/task, or protecting an OEM folder from orphan detection.
+title: "[Rule]: "
+labels: ["rules"]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Rule Category
+      options:
+        - Orphan Allowlist (prevent false positive in Program Files / AppData)
+        - Junk / Browser / Dev Cache
+        - Parent -> Child RAM Process Group
+        - Windows Service / Scheduled Task / Registry Tweak
+        - Microsoft Store Appx Package
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Exact Path, Service Name, Task Path, or Folder Name
+      description: Provide exact paths or names plus plain-English explanation of what it is and how to revert.
+    validations:
+      required: true

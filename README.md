@@ -9,7 +9,7 @@
 [![No Packed EXE](https://img.shields.io/badge/Binaries-Zero%20(100%25%20Plain%20Text)-16a34a?style=flat-square)](#safety-architecture)
 [![License: MIT](https://img.shields.io/badge/License-MIT-475569?style=flat-square)](LICENSE)
 
-[Quick Start](#quick-start) · [Why Diagnostic-First](#why-diagnostic-first) · [What It Analyzes](#what-it-analyzes) · [Safety Architecture](#safety-architecture) · [Roadmap](#roadmap)
+[Quick Start](#quick-start) · [Why Diagnostic-First](#why-diagnostic-first) · [What It Analyzes](#what-it-analyzes) · [Safety Architecture](#safety-architecture) · [MCP Server](#built-in-read-only-mcp-server-ai-agent-integration) · [Roadmap](#roadmap) · [Community](#community--standards)
 
 </div>
 
@@ -134,20 +134,34 @@ You can inspect, copy the URL or ready-to-paste `mcpServers` JSON snippet, or ma
 
 ---
 
-## Roadmap (Future Goals — Not Completed Yet)
+## Roadmap
 
-`v0.1.0` establishes the read-only diagnostic engine, UI dashboard, full script previewer, rollback generator, and read-only MCP endpoint. Deeper Windows internals coverage is planned for upcoming releases—where deeper work belongs in future versions:
+`v0.1.0` establishes the read-only diagnostic engine, offline local console, combined script previewer, rollback snapshots, and read-only MCP server. Deeper Windows internals coverage and workflow automation are actively planned for upcoming milestones:
 
-1. **Provisioned Store Bloat (`Remove-AppxProvisionedPackage -Online`)** so removed built-in apps stay gone across new profiles and major feature updates.
-2. **Much deeper Windows Service, Task & Shell Startup catalogs** (35–60+ safe/optional services, `RetailDemo`, telemetry tasks across `Appraiser`/`DiskDiagnostic`, and Shell `StartupApproved\StartupFolder` shortcuts).
-3. **Deep Windows 11 Privacy & AI Controls** (Windows Recall / AI policies, Edge Sidebar/Shopping/Telemetry policies, full OneDrive uninstaller + File Explorer sidebar cleanup, Explorer ads/suggestions).
-4. **One-Click Tuning Profiles** (`Safe Minimal`, `Laptop Battery & Gaming`, `Strict Privacy`) so users don't have to pick dozens of switches individually.
+### v0.2 — Deep Windows Internals & AI Privacy
+- [ ] **Provisioned Store Bloat Removal (`Remove-AppxProvisionedPackage -Online`):** Remove pre-staged Store packages at the OS image level so uninstalled consumer bloat does not come back for new local accounts or major Windows feature updates.
+- [ ] **Expanded Services, Scheduled Tasks & Shell Startup Catalog:** Grow coverage from telemetry basics to **35–60+ optional Windows subsystems** (`RetailDemo`, biometric/sensor polling when unused, `Appraiser`/`DiskDiagnostic` background schedulers) plus Shell `StartupApproved\StartupFolder` `.lnk` verification.
+- [ ] **Windows 11 AI, Recall & Edge Telemetry Pack:** Granular registry policy switches for Windows Recall snapshots, Edge Sidebar/Shopping/Copilot policies, Explorer lockscreen/Start promotional suggestions, and an optional full OneDrive uninstaller + File Explorer sidebar namespace cleanup.
+- [ ] **TrustedInstaller / ACL Fallback Diagnostics:** Detect locked policy keys (such as Windows 11 Widgets `Dsh`) upfront and automatically select verified user-scoped / Appx remediation instead of failing with `UnauthorizedAccessException`.
+
+### v0.3 — Profiles, Baseline Diffing & Accessibility
+- [ ] **One-Click Tuning Profiles:** Curated presets (**Safe Minimal**, **Laptop Battery & Gaming**, **Strict Privacy**) that pre-check tailored items dynamically based on live hardware detection (`8 GB RAM` laptops vs desktop workstations).
+- [ ] **Before/After System Snapshot Diffing:** Save baseline JSON scans (`Spidown_Snapshot_*.json`) to compare freed SSD gigabytes, idle RAM drop, and disabled boot tasks across Windows Updates.
+- [ ] **WCAG 2.1 AA Completion:** Full modal/drawer keyboard focus trapping, `aria-live="polite"` savings/toast announcements, `aria-expanded` tree state attributes, and `prefers-reduced-motion` support (see [`ACCESSIBILITY.md`](ACCESSIBILITY.md)).
+
+### v0.4 — Extensibility & Unattended Reporting
+- [ ] **Headless CLI Export (`--scan-json`):** Run diagnostic sweeps without opening a browser window for IT audits and automated benchmarking.
+- [ ] **Multi-Volume & Portable App Rules:** Scan secondary drives (`D:\`, `E:\`) for orphaned installers and allow community-maintained custom rule packs inside `backend/rules/`.
 
 ---
 
-## Architecture & Contributing
+## Community & Standards
 
-- [Technical Architecture (`docs/ARCHITECTURE.md`)](docs/ARCHITECTURE.md) — Collectors, orphan detection heuristic, localhost security model, and rollback pipeline.
-- [UI/UX System & API Contract (`docs/UI_UX_SYSTEM.md`)](docs/UI_UX_SYSTEM.md) — Visual tokens and JSON endpoints (`/api/scan`, `/api/preview`, `/api/apply`, `/api/apply/status`, `/api/revert/*`).
+- [Technical Architecture (`docs/ARCHITECTURE.md`)](docs/ARCHITECTURE.md) — Collectors, orphan heuristic, localhost boundaries, and rollback pipeline
+- [UI/UX System & API Contract (`docs/UI_UX_SYSTEM.md`)](docs/UI_UX_SYSTEM.md) — Visual tokens, `/api/*` endpoints, and `/mcp` JSON-RPC schema
+- [Contributing Guide (`CONTRIBUTING.md`)](CONTRIBUTING.md) — Rule schemas, safety tier definitions, and local verification
+- [Security Policy (`SECURITY.md`)](SECURITY.md) — Localhost threat model and responsible disclosure process
+- [Accessibility Statement (`ACCESSIBILITY.md`)](ACCESSIBILITY.md) — WCAG commitment, supported environments, and barrier reporting
+- [Code of Conduct (`CODE_OF_CONDUCT.md`)](CODE_OF_CONDUCT.md) · [MIT License (`LICENSE`)](LICENSE)
 
-Pull requests adding safe Windows telemetry rules, cache definitions in [`backend/rules/`](backend/rules), or collector improvements are welcome. Licensed under the [MIT License](LICENSE).
+Pull requests improving Windows rules, accessibility, or diagnostics are welcome—please use our [Issue Templates](.github/ISSUE_TEMPLATE) and [Pull Request Checklist](.github/PULL_REQUEST_TEMPLATE.md).

@@ -1,0 +1,35 @@
+name: Bug Report
+description: Report a scanner false positive, UI glitch, accessibility barrier, or PowerShell execution error.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Clear description of the bug or unexpected behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Run Spidown.bat
+        2. Go to '...' tab
+        3. Observe error / false positive
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Windows Version & Python Version
+      placeholder: "e.g., Windows 11 24H2 (Build 26200) · Python 3.13.1"
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Sanitized Terminal / Preview / Console Output
+      description: Paste relevant non-sensitive output (never include your session token or MCP token).
+      render: text

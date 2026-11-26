@@ -1,149 +1,138 @@
-# Spidown Technical Architecture (Stack A)
+# Spidown Technical Architecture
 
-This document explains **how Spidown works under the hood** — why it avoids compiled `.exe` trust friction, how it performs safe read-only diagnostics without Administrator rights, how it guarantees security on `127.0.0.1`, and how it executes and rolls back changes cleanly.
+This document covers **how Spidown works under the hood** — why it avoids compiled `.exe` trust friction, how it performs unprivileged read-only diagnostics, how localhost HTTP and MCP security boundaries work, and how changes are previewed, applied, and rolled back.
 
 ---
 
-## 1. High-Level Data Flow (Stack A: Zero-Binary Local Web Engine)
+## 1. Execution & Data Flow
 
-```
+```text
 +-----------------------------------------------------------------------------------+
-|                      1. ENTRYPOINT (Zero-Binary Bootstrap)                        |
-|   User runs `Spidown.bat` or `irm https://.../spidown.ps1 | iex` (Standard User)  |
-|   • Checks local Python 3.x / PowerShell 5.1+ availability                        |
-|   • Generates a random 256-bit CSRF session token ($SESSION_TOKEN)                |
-|   • Binds an HTTP server strictly to 127.0.0.1:<ephemeral_free_port>              |
+|                        1. ENTRYPOINT (Zero-Binary Launch)                         |
+|   Launch `Spidown.bat` or `Spidown.ps1` as a standard non-admin user             |
+|   - Detects local Python 3.10+ and Windows PowerShell 5.1+                        |
+|   - Generates separate 256-bit SESSION_TOKEN (UI/API) and MCP_TOKEN (/mcp)        |
+|   - Binds ThreadingHTTPServer strictly to 127.0.0.1:<ephemeral_port>              |
 +-----------------------------------------+-----------------------------------------+
                                           |
                                           v
 +-----------------------------------------------------------------------------------+
-|                 2. READ-ONLY DIAGNOSTIC ENGINE (No UAC Needed)                    |
-|   Runs local collectors & correlates against `rules/knowledge_base.json`:         |
+|                  2. READ-ONLY DIAGNOSTIC ENGINE (No UAC Needed)                   |
+|   Collects live machine state and matches `backend/rules/*.json`:                 |
 |   [Collector A] System Pulse    -> Win32_OS, RAM, Pagefile, Disk, PowerCfg        |
-|   [Collector B] Process Tree    -> Parent -> Child RAM grouping (WMI Win32_Process)|
-|   [Collector C] Orphan Hunter   -> ProgramFiles/AppData vs Uninstall Registry     |
-|   [Collector D] Cache Measurer  -> Chrome Profiles, npm/uv/pip, Temp, WU          |
-|   [Collector E] Svc/Task/Appx   -> Services, StartupApproved, Tasks, AppxPackages |
-|   • Outputs unified JSON payload (`scan_result.json`) matching UI `ITEMS` schema  |
+|   [Collector B] Process Tree    -> Parent -> Child RAM grouping (Win32_Process)   |
+|   [Collector C] Orphan Hunter   -> ProgramFiles/AppData vs Uninstall/Appx/Services|
+|   [Collector D] Cache Measurer  -> Browser profiles, Dev caches, System caches    |
+|   [Collector E] Svc/Task/Appx   -> Services, StartupApproved, Tasks, Store apps   |
+|   - Returns live in-memory payload over GET /api/scan (stripping action_map)      |
 +-----------------------------------------+-----------------------------------------+
                                           |
-                                          v
+                     +--------------------+--------------------+
+                     v                                         v
++--------------------------------------+   +----------------------------------------+
+|  3A. LOCAL WEB CONSOLE (--app Mode)  |   |  3B. READ-ONLY MCP ENDPOINT (/mcp)     |
+|  Launches Edge/Chrome --app window   |   |  Streamable HTTP JSON-RPC 2.0 server   |
+|  - 100% offline UI + inline SVGs     |   |  - Allows AI agents to query findings, |
+|  - Live impact counters + Hide IP    |   |    RAM trees, and command explanations   |
+|  - Full Script Preview (POST preview)|   |  - Zero write/execute tools exposed    |
++--------------------+-----------------+   +----------------------------------------+
+                     | User confirms "Apply"
+                     v
 +-----------------------------------------------------------------------------------+
-|              3. BORDERLESS LOCAL WEB DASHBOARD (--app Window)                     |
-|   Launches `msedge.exe --app=http://127.0.0.1:<port>/?token=...` (or Chrome)      |
-|   • Pure single-page UI (HTML/CSS/JS) — zero external telemetry or cloud calls    |
-|   • Live Savings Simulator recalculates Disk GB / RAM MB / Tasks on every click   |
-|   • Command Inspector Drawer previews exact `cmd` and `rev` before execution      |
-+-----------------------------------------+-----------------------------------------+
-                                          | User clicks "Apply Changes"
-                                          v
-+-----------------------------------------------------------------------------------+
-|               4. EPHEMERAL ELEVATED EXECUTOR & ROLLBACK ENGINE                    |
-|   • Validates CSRF token + checks against Hard-Protected Allowlist (`bad` tier)   |
-|   • Snapshots pre-change values -> writes `Revert_Changes_<DATE>.ps1`             |
-|   • Compiles user-approved actions into `Spidown_Apply_<DATE>.ps1`                |
-|   • Prompts UAC once ONLY for the verified batch script (or runs non-admin tasks) |
-|   • Creates Restore Point (`Checkpoint-Computer`) -> Applies -> Streams logs      |
+|                4. SINGLE-ELEVATION EXECUTOR & ROLLBACK PIPELINE                   |
+|   - Validates X-Spidown-Token & strips locked (`bad`) / telemetry (`info`) IDs    |
+|   - Snapshots prior Service StartTypes & Power Scheme GUID -> Revert_Changes.ps1  |
+|   - Creates Windows System Restore Point (`Before_Spidown_YYYYMMDD`)              |
+|   - Prompts UAC once ONLY if selected changes require Admin elevation             |
+|   - Streams per-item outcomes (`ok` / `skipped` / `error`) via Spidown_Status JSON|
 +-----------------------------------------------------------------------------------+
 ```
 
 ---
 
-## 2. Why "Stack A" Beats Compiled Debloaters
+## 2. Why Spidown Avoids Compiled Binaries
 
-| Engineering Concern | Compiled `.exe` (PyInstaller / C#) | Spidown Stack A (`127.0.0.1` + Plain-Text Scripts) |
+| Engineering Concern | Compiled `.exe` (PyInstaller / C#) | Plain-Text Python + PowerShell Engine |
 | :--- | :--- | :--- |
-| **Antivirus False Positives** | PyInstaller bundles routinely trigger Windows Defender (`Trojan/Wacatac`) heuristics. | **Zero packed binaries.** Every line of PowerShell, Python, and HTML is plain text on disk. |
-| **Windows SmartScreen** | Unsigned `.exe` shows scary *"Windows protected your PC"* popups unless paying ~$250/yr for a signing cert. | Runs natively via Windows' built-in Edge/Chrome `--app` mode + local PowerShell/Python. |
-| **Privilege Separation** | Often demands Admin UAC immediately on launch before showing anything. | **Analysis runs unprivileged (Read-Only).** UAC is only requested at the final *Apply* step if system-level changes were selected. |
-| **Auditability** | Users cannot inspect compiled machine code before clicking buttons. | Every button maps 1:1 to a plain-text `cmd` string inspectable in the UI Drawer prior to execution. |
+| **Antivirus False Positives** | PyInstaller bundles routinely trigger Windows Defender (`Trojan/Wacatac`) heuristics when touching registry or services. | **Zero packed executables.** Every line of Python, PowerShell, HTML, and JSON rules sits readable on disk. |
+| **Windows SmartScreen** | Unsigned `.exe` files show SmartScreen warnings unless signed with a paid Code Signing Certificate. | Uses built-in Edge/Chrome `--app` mode paired with native PowerShell 5.1 and Python stdlib. |
+| **Least Privilege Separation** | Many GUIs ask for Admin UAC immediately at startup before scanning anything. | **Analysis runs completely unprivileged.** Elevation is requested once at Apply time, and only if Admin-scoped items are checked. |
+| **End-to-End Auditability** | Users cannot verify compiled machine code before clicking system buttons. | Users inspect individual `cmd`/`rev` snippets or audit the entire combined batch script (`POST /api/preview`) prior to execution. |
 
 ---
 
-## 3. Deep Dive: How Each Diagnostic Collector Works
+## 3. Diagnostic Collectors
 
-### A. Parent → Child RAM Attribution (`Collector B`)
-Standard Windows Task Manager lists flat process names, hiding the root cause when a host process spawns multiple invisible WebView2 renderers.
+### A. Parent -> Child RAM Attribution (`Collector B`)
+Windows Task Manager displays flat process rows, obscuring why a host like `SearchHost.exe` multiplies background WebView2 consumption.
 
-Spidown queries `Win32_Process` once (`ProcessId`, `ParentProcessId`, `Name`, `CommandLine`, `WorkingSetSize`):
-1. Builds an in-memory tree mapping every `ParentProcessId` → child processes.
-2. Aggregates `WorkingSet64` RAM across the entire process family (for example, `SearchHost.exe` + its `msedgewebview2.exe` child renderers grouped under one expandable parent row).
-3. Matches each process group against `rules/process_rules.json` to attach:
-   - Safety Tier (`ok`, `warn`, or `bad` locked)
-   - Plain-English `what` and `why`
-   - Exact disable command (`cmd`) and restore command (`rev`)
+Spidown queries `Win32_Process` (`ProcessId`, `ParentProcessId`, `Name`, `ExecutablePath`, `WorkingSetSize`):
+1. Builds an in-memory parent-to-child process graph and aggregates `WorkingSetSize` RAM across the family tree (`rules/process_rules.json`).
+2. Captures the top remaining user-space process families into read-only **Active App Telemetry** (`tier: "info", locked: true`) so browsers and IDEs remain visible in the RAM tab without risking accidental kills.
 
 ### B. Abandoned Leftover & Orphan Heuristic (`Collector C`)
-When software is uninstalled on Windows, installers frequently leave gigabytes behind in `Program Files`, `ProgramData`, and `AppData`.
+When installers remove software on Windows, gigabytes frequently remain orphaned in `Program Files`, `ProgramData`, or `AppData`:
+1. **Builds Live Ownership Index:** Aggregates identifiers and install directories from 64-bit/32-bit/User `Uninstall` registry keys, installed Appx packages, active `Win32_Service` binary paths, logon `Run` keys, running processes, and `PATH`.
+2. **Safety Exclusions:** Shared OS and hardware vendor directories (`Microsoft`, `Windows Kits`, `dotnet`, `NVIDIA`, `Intel`, `AMD`, `HP`, `Lenovo`, `Dell`, etc.) are explicitly protected in `backend/rules/junk_rules.json`.
+3. **Sensitive File Downgrade:** If a candidate folder contains `.lic`, `.sqlite`, `.db`, or `.kdbx` files (or resides in system directories), Spidown automatically downgrades it from `Safe` (`ok`) to `Caution` (`warn`).
+4. **30-Day Recovery Default:** Orphan deletions use `[Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory(..., 'OnlyErrorDialogs', 'SendToRecycleBin')`.
 
-Spidown detects orphans safely without guessing:
-1. **Build Live Ownership Index:** Collects all currently registered applications from:
-   - `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall`
-   - `HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall`
-   - `HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall`
-   - `Get-AppxPackage` (Store apps)
-   - Active `Win32_Service` binary paths
-2. **Cross-Reference Non-OS Folders:** Scans top-level vendor folders inside `Program Files`, `Program Files (x86)`, `ProgramData`, `AppData\Local`, and `AppData\Roaming`.
-3. **False-Positive Safeguards:**
-   - **Never flags OS / Shared Runtimes** (`Microsoft`, `Windows Kits`, `dotnet`, `Common Files`, `NVIDIA`, `Intel`, `AMD`).
-   - **Checks for License / User Data Risk:** If an orphan folder contains `.lic`, `.sqlite`, or `.db` files, it is automatically downgraded from `Safe` to `Caution` with an explicit warning.
-   - **Recycle Bin by Default:** File/folder deletions invoke `[Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory(..., 'OnlyErrorDialogs', 'SendToRecycleBin')` so deleted leftovers stay recoverable for 30 days.
+### C. Multi-Profile Browser, Dev & System Caches (`Collector D`)
+- **Browsers:** Enumerates all profile folders (`Default`, `Profile 1..N`) across Chrome, Edge, Opera, Opera GX, Brave, and Firefox (`Cache`, `Code Cache`, `GPUCache`, `DawnWebGPUCache`, `Service Worker\CacheStorage`), reporting whether the browser executable is currently open so locked handles skip cleanly.
+- **Developer Caches:** Measures regenerable archives across `npm`, `pip`, `uv`, `Yarn`, `pnpm`, `node-gyp`, `Electron`, `Playwright`, `Cargo`, `Gradle`, and `Go`.
+- **System Caches:** Covers `User %TEMP%` & `C:\Windows\Temp` (7+ days old), `DirectX Shader Cache`, Explorer `thumbcache_*.db` (strictly filtered by filename prefix), `Windows Error Reporting (WER)`, `EdgeUpdate\Download`, `Delivery Optimization Cache`, `NVIDIA Downloader`, `SoftwareDistribution\Download`, and `Package Cache`.
 
-### C. Multi-Profile Browser & Developer Cache Scanner (`Collector D`)
-Instead of checking only `Default\Cache`, Spidown enumerates **every** browser profile directory (`Default`, `Profile 1..N`) for Chrome, Edge, Brave, and Opera GX, measuring:
-- `Cache`, `Code Cache`, `GPUCache`, `DawnWebGPUCache`, `Service Worker\CacheStorage`
-- Developer caches (`npm-cache`, `pip\cache`, `uv\cache`, `Yarn`, `node-gyp`, `electron\Cache`, `antigravity-updater`)
-- **Open-Process Guard:** Detects if `chrome.exe`, `msedge.exe`, or `opera.exe` is currently running before execution and warns/skips locked files cleanly without crashing.
-
-### D. Startup, Services & Scheduled Tasks Auditor (`Collector E`)
-- **Startup Keys:** Reads `HKCU`/`HKLM\...\Run` alongside `StartupApproved\Run` binary flags (`0x02`/`0x06` = Enabled, `0x03`/`0x07` = Disabled) AND verifies whether the target `.exe` still exists on disk. Missing executables are automatically flagged as **`Orphaned Startup Key (Safe)`**.
-- **Scheduled Tasks:** Queries `Get-ScheduledTask` for active (`Ready`) telemetry/updater tasks (`CompatTelRunner`, `Consolidator`, `SoftLanding`, `NvTmRep_CrashReport*`, browser background updaters).
-- **Hard-Locked Allowlist (`tier: "bad", locked: true`):** Even if someone tampers with UI state in DevTools, the backend executor strictly rejects modifying any protected identifier (`WinDefend`, `Spooler`, `WlanSvc`, `bthserv`, `Audiosrv`, `EdgeWebView2`, `wuauserv` permanent disable).
+### D. Services, Tasks, Startup & Allowlist Enforcement (`Collector E`)
+- **Startup Verifier:** Cross-references `HKCU`/`HKLM\...\Run` with `StartupApproved\Run` binary flags (`0x02`/`0x06` Enabled vs `0x03`/`0x07` Disabled) and checks executable paths on disk to flag orphaned broken keys automatically.
+- **Hard-Locked Allowlist (`tier: "bad", locked: true`):** Core OS dependencies (`WinDefend`, `Spooler`, `WlanSvc`, `bthserv`, `Audiosrv`, `EdgeWebView2`) are rejected server-side inside `filter_approved_actions()`.
 
 ---
 
-## 4. Localhost Security & CSRF Protection
+## 4. Localhost Security & Read-Only MCP Separation
 
-Because Spidown hosts an HTTP API on `127.0.0.1` that can trigger administrative PowerShell actions, security against malicious websites or local scripts is mandatory:
-
-1. **Loopback Only:** Socket binds exclusively to `127.0.0.1` on a random ephemeral OS-assigned port (never `0.0.0.0`).
-2. **256-Bit Session Bearer Token:** At startup, the backend generates `secrets.token_urlsafe(32)` and passes it in the launch URL / in-memory template. Every `/api/*` endpoint requires header `X-Spidown-Token: <token>`.
-3. **Strict Host Header Check:** Rejects any HTTP request whose `Host` header is not `127.0.0.1:<port>` (prevents DNS rebinding attacks).
-4. **No Arbitrary Shell Execution Endpoint:** `/api/preview` and `/api/apply` **never** accept raw shell strings from the browser! The browser sends only an array of item IDs + confirmation flags (e.g., `{"ids": ["b_chrome", "svc_diagtrack"], "gpo_lock": true}`). The backend looks up the verified, allowlisted command templates from its own `rules` engine, generates the complete PowerShell scripts locally for preview (`POST /api/preview`) or execution (`POST /api/apply`), and records per-item outcomes into `Spidown_Status_*.json`.
-
----
-
-## 5. Safe Execution & Automatic Rollback Pipeline
-
-When the user clicks **Create Restore Point & Apply**:
-
-1. **Pre-Flight State Snapshot:** Before any mutation, the backend queries current service `StartType`, task `State`, and registry values for every selected ID, writing an atomic rollback file (`Revert_Changes_YYYYMMDD_HHMMSS.ps1`) to the user's Desktop/Spidown logs folder.
-2. **System Restore Point:** Runs `Checkpoint-Computer -Description "Before_Spidown_YYYYMMDD" -RestorePointType "MODIFY_SETTINGS"` (enabling System Restore temporarily if disabled, or reporting clearly if Windows' 24-hour restore-point cooldown applies).
-3. **Single-Prompt Elevation:** Writes the approved actions into a temporary script and invokes `Start-Process powershell -Verb RunAs` once—avoiding multiple UAC popups.
-4. **Live Progress Streaming:** Step states (`1. Snapshot`, `2. Restore Point`, `3. Apply`, `4. Save Revert`) stream back to the modal in real time.
+1. **Loopback Interface Only:** Binds exclusively to `127.0.0.1` on an OS-assigned ephemeral port (`server.server_address[1]`).
+2. **Separate Ephemeral Tokens:** `SESSION_TOKEN` (`secrets.token_urlsafe(32)`) gates all `/api/*` dashboard routes via `X-Spidown-Token`, while `MCP_TOKEN` (`secrets.token_urlsafe(24)`) gates `/mcp`.
+3. **Strict Host Header Validation:** Requests whose `Host` header is outside `("127.0.0.1", "localhost")` fail immediately with HTTP `403`.
+4. **No Arbitrary Shell Execution:** `/api/preview` and `/api/apply` accept only item IDs + confirmation booleans. `build_scripts(...)` resolves every PowerShell template exclusively from server-side scan state.
+5. **Read-Only MCP Protocol (`backend/mcp_server.py`):** Exposes `initialize`, `ping`, `tools/list`, `tools/call`, `resources/list`, and `resources/read` with zero write/execute tools.
 
 ---
 
-## 6. Planned Repository Structure
+## 5. Execution & Rollback Pipeline
+
+1. **Pre-Execution Preview:** `POST /api/preview` invokes `build_scripts(...)` in memory so the user can inspect the exact `Spidown_Apply_<TS>.ps1` and `Revert_Changes_<TS>.ps1` without writing anything to disk.
+2. **State Preservation & Restore Point:** At Apply time, `ApplyManager` writes `Spidown_Apply_<TS>.ps1` and `Revert_Changes_<TS>.ps1` (capturing prior service `StartupType` and active `powercfg` GUID) inside `Spidown\logs\`, creates `Before_Spidown_<DATE>` via `Checkpoint-Computer`, elevates once if `needs_admin` is true, and records per-item status into `Spidown_Status_<TS>.json`.
+
+---
+
+## 6. Repository Structure
 
 ```text
 Spidown/
-├── README.md                       # Project overview, market comparison & safety philosophy
-├── Spidown.bat                     # Double-click launcher (no Admin needed to scan!)
-├── Spidown.ps1                     # PowerShell entrypoint & fallback bootstrap
+├── .github/
+│   ├── PULL_REQUEST_TEMPLATE.md    # Safety, plain-text audit & rollback PR checklist
+│   └── ISSUE_TEMPLATE/             # Bug, feature, rule & config YAML issue forms
+├── ACCESSIBILITY.md                # WCAG 2.1 AA commitment, tested ATs & known gaps
+├── CODE_OF_CONDUCT.md              # Contributor Covenant v2.1
+├── CONTRIBUTING.md                 # Development rules, rule schema guide & PR verification
+├── LICENSE                         # MIT License
+├── README.md                       # Overview, quick start, MCP docs & multi-phase roadmap
+├── SECURITY.md                     # Threat model, localhost boundaries & reporting policy
+├── Spidown.bat                     # Double-click Windows launcher (no UAC required to scan)
+├── Spidown.ps1                     # PowerShell launcher fallback
 ├── backend/
-│   ├── server.py                   # Ephemeral 127.0.0.1 HTTP server + CSRF token + API & /mcp
+│   ├── server.py                   # Ephemeral 127.0.0.1 HTTP bridge, CSRF gates & /mcp router
 │   ├── mcp_server.py               # Read-only MCP Streamable HTTP JSON-RPC 2.0 handler
-│   ├── scanner.py                  # Read-only Windows analyzer (Disk, RAM, Orphans, Tasks)
-│   ├── executor.py                 # Allowlist validator, Full Script Preview, Restore Point & Revert
+│   ├── scanner.py                  # Unprivileged Windows collectors & rule correlation
+│   ├── executor.py                 # Shared script builder, allowlist guard & rollback engine
 │   └── rules/
-│       ├── junk_rules.json         # Browser, dev, system, and orphan detection patterns
-│       ├── process_rules.json      # Parent -> Child RAM bloat definitions
-│       ├── service_rules.json      # Services, Tasks, Startup/Tweaks rules + Protected allowlist
-│       └── appx_rules.json         # Store bloat metadata + WinGet restore IDs
+│       ├── junk_rules.json         # Browser, dev, system cache & vendor protection rules
+│       ├── process_rules.json      # Parent -> Child RAM bloat rules
+│       ├── service_rules.json      # Services, tasks, registry/power tweaks & protected list
+│       └── appx_rules.json         # Consumer Store package metadata & WinGet restore IDs
 ├── ui/
-│   └── index.html                  # Production Single-Page Dashboard (connected to /api/scan)
+│   └── index.html                  # Offline-capable single-page dashboard
 └── docs/
-    ├── ARCHITECTURE.md             # This technical specification
-    └── UI_UX_SYSTEM.md             # Design system, API contract & safety tier specs
+    ├── ARCHITECTURE.md             # System architecture specification
+    └── UI_UX_SYSTEM.md             # Visual system & JSON API contract
 ```
