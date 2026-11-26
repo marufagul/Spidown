@@ -1,105 +1,122 @@
-# Spidown — Diagnostic-First Windows Analyzer & Safe Debloater
-
 <div align="center">
 
-[![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011-0078D6?logo=windows&logoColor=white)](#)
-[![Architecture](https://img.shields.io/badge/Architecture-Local%20Web%20UI%20%2B%20Plain--Text%20Engine-3b82f6)](#2-ui--ux-frameworks--design-tools)
-[![Safety](https://img.shields.io/badge/Safety-Read--Only%20Scan%20%E2%80%A2%20Restore%20Point%20%E2%80%A2%20Undo-22c55e)](#3-safety-architecture-how-users-trust-it-100)
-[![Antivirus](https://img.shields.io/badge/False%20Positives-Zero%20(No%20Packed%20EXE)-brightgreen)](#2-ui--ux-frameworks--design-tools)
+# Spidown
 
-**Analyze first. Measure exact Disk, RAM & Startup impact on *your* machine. Preview every command in plain sight. Clean safely with automatic Restore Points and one-click rollback.**
+**Stop checking blind debloat boxes. Measure what is actually eating your disk and RAM first.**
 
-[Why Spidown](#why-spidown) • [Market Comparison](#1-market-research-what-exists-today--where-the-gap-is) • [UI & UX Architecture](#2-ui--ux-frameworks--design-tools) • [Safety Pillars](#3-safety-architecture-how-users-trust-it-100) • [Dashboard Layout](#4-ui-layout-5-focused-views) • [Technical Spec](docs/ARCHITECTURE.md)
+[![Windows 10 / 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=flat-square&logo=windows&logoColor=white)](#quick-start)
+[![Python 3.10+ Stdlib](https://img.shields.io/badge/Dependencies-Zero%20pip%20packages-2563eb?style=flat-square)](#requirements)
+[![No Packed EXE](https://img.shields.io/badge/Binaries-Zero%20(100%25%20Plain%20Text)-16a34a?style=flat-square)](#safety-architecture)
+[![License: MIT](https://img.shields.io/badge/License-MIT-475569?style=flat-square)](LICENSE)
+
+[Quick Start](#quick-start) · [Why Diagnostic-First](#why-diagnostic-first) · [What It Analyzes](#what-it-analyzes) · [Safety Architecture](#safety-architecture) · [Roadmap](#roadmap)
 
 </div>
 
 ---
 
-## Why Spidown?
+Every Windows debloater hands you a static wall of checkboxes without ever looking at *your* machine. Worse, many ship as compiled `.exe` wrappers that trigger Defender false positives—or blindly kill shared components like `EdgeWebView2` and `Print Spooler` without warning you what breaks.
 
-Most Windows debloaters operate **blindly**: they hand you a static checklist of generic tweaks without ever measuring what is actually slowing down *your* specific PC. Worse, many ship as opaque compiled `.exe` binaries that trigger Windows Defender false positives—or blindly delete shared dependencies like `EdgeWebView2` or `Print Spooler`, breaking everyday apps.
+**Spidown works backwards from Task Manager and disk telemetry:**
 
-**Spidown flips the model to Diagnostic-First:**
-1. **Scan first (100% Read-Only, zero changes made).**
-2. **Attribute real numbers** to every problem on *your* machine: exact MB of RAM eaten by hidden child process trees (`SearchHost` -> `msedgewebview2`), exact GB of dead leftovers left behind by uninstalled apps (`AppData\Local`), and exact startup/Task Scheduler bloat.
-3. **Simulate savings & preview full scripts** before touching anything, inspect every PowerShell command + revert command side-by-side, create an automatic Windows Restore Point, and generate a tailored `Revert_Changes.ps1` rollback script.
+1. **Runs 100% read-only first (no UAC prompt needed)** — maps parent-to-child process trees (`SearchHost.exe` quietly spawning half a dozen hidden `msedgewebview2.exe` workers), cross-references `Program Files`, `ProgramData`, and `AppData` against the Uninstall Registry to expose abandoned leftover folders, and checks `StartupApproved` flags so disabled items aren't misreported.
+2. **Simulates exact impact before touching a single byte** — watch live GB freed, MB of RAM reclaimed, Caution warnings, and whether UAC elevation will even be needed update dynamically as you toggle switches.
+3. **Shows you the whole PowerShell script upfront** — inspect individual commands in the side drawer, or click **Preview Script** to audit the complete combined Apply & Revert scripts before approving anything.
 
----
+```text
+  [1] Spidown.bat (Standard User)
+       └── Pure stdlib Python server on 127.0.0.1:<random_port> + 256-bit CSRF token
+       └── Opens borderless Edge / Chrome app window (100% offline UI, zero external CDN calls)
 
-## 1. Market Research: What Exists Today & Where the Gap Is
+  [2] Read-Only Diagnostic Sweep
+       └── Disk & Orphans · Browser/Dev/System Caches · Parent->Child RAM · Services/Tasks/Startup/Appx
 
-There are four major open-source Windows debloat tools on GitHub today. Each solves part of the problem, yet **none** provide live, per-machine diagnostic attribution before execution:
-
-| Tool | Interface | How It Works | The Gap (What It Lacks) |
-| :--- | :--- | :--- | :--- |
-| **WinUtil** *(Chris Titus Tech)* | PowerShell WinForms GUI / EXE | Static list of WinGet app installers + "Essential/Advanced" checkboxes (`irm christitus.com/win \| iex`). | **Blind Execution:** Doesn't scan your PC first. Doesn't show which specific process/app is wasting *your* RAM or disk, and has no abandoned leftover scanner. |
-| **Win11Debloat** *(Raphire)* | PowerShell Terminal / Prompt | Removes a static predefined list of Microsoft Store apps and toggles registry privacy keys. | **No Live Telemetry / Impact View:** Doesn't measure MB of RAM saved or GB of cache freed on your specific system. |
-| **Bloatynosy** *(BuiltbyBel)* | C# WinForms/WPF App | Assistant-style checklist scanning for Windows AI/Copilot/privacy tweaks. | **Compiled Binary Trust Friction:** Triggers Windows SmartScreen warnings if unsigned; doesn't deeply audit abandoned `Program Files` / `AppData` leftovers or Chrome/dev caches. |
-| **Winhance** *(memstechtips)* | PowerShell GUI | Conservative, family-safe switches to avoid breaking Windows Update or Store. | **No Deep Resource Attribution:** Doesn't map `SearchHost` → `EdgeWebView2` RAM trees or cross-reference abandoned `AppData`/`Program Files` leftovers. |
-| **Spidown** *(This Project)* | Local Web Dashboard + Plain-Text Engine (`Stack A`) | **Scans first**, measures real Disk/RAM/Startup weight, hunts orphaned leftovers, simulates savings live, previews full scripts, then executes transparent PowerShell with Restore Point + `Revert_Changes.ps1`. | *Designed specifically to close every gap above with 100% plain-text auditability.* |
-
-### Spidown's Differentiator ("Diagnostic-First Debloating")
-
-Instead of blindly showing generic checkboxes, Spidown follows a **3-Stage Diagnostic Workflow**:
-
-1. **Scan First (100% Read-Only, No Admin Needed):** Inspects the exact PC and measures real numbers:
-   - **RAM Attribution:** Groups hidden child processes (`SearchHost` spawning `msedgewebview2` child renderers, `IGCC` + `IGCCTray`), plus read-only visibility into active heavy process families.
-   - **Disk & Abandoned Leftover Scanner:** Cross-references `Program Files`, `ProgramData`, and `AppData` against the Uninstall Registry to expose unowned leftover folders, multi-profile browser & dev caches, thumbnail caches, Delivery Optimization cache, and Windows Update payloads.
-   - **Startup & Scheduled Task Impact:** Verifies `Run` + `StartupApproved` flags and disk paths to separate orphaned keys, updaters, and telemetry tasks (`CompatTelRunner`, `SoftLanding`, browser background updaters).
-2. **Live Simulator & Full Script Preview:** Selecting items updates live Disk/RAM/Task totals, and **Preview Full Script** lets you audit the exact combined Apply and Revert PowerShell scripts before any elevation occurs.
-3. **Explain Every Item in Plain English:** Clicking any row opens the Command Inspector Drawer showing *What it is*, *Why it's safe/unsafe to remove*, the *Exact PowerShell command*, and its *Exact Revert command*.
+  [3] Preview -> Checkpoint -> Single UAC -> Revert_Changes.ps1
+       └── Audits combined script -> Creates Restore Point -> Sends orphans to Recycle Bin -> Saves rollback
+```
 
 ---
 
-## 2. UI & UX Frameworks & Design Tools
+## Quick Start
 
-To make Spidown look like a polished native utility **and** completely avoid antivirus false positives (which plague unsigned Python/PyInstaller `.exe` files whenever they touch the Windows Registry or Services), we evaluated every modern desktop stack:
+### Requirements
+- **OS:** Windows 10 or Windows 11
+- **Python:** 3.10+ *(uses Python's standard library only — zero `pip install` packages)*
+- **PowerShell:** Built-in Windows PowerShell 5.1+
+- **Browser:** Microsoft Edge or Google Chrome *(automatically launched in `--app` mode)*
 
-### UI Framework Comparison
-
-| Option | Look & Feel | Binary Size & Speed | Antivirus / SmartScreen Risk | Verdict |
-| :--- | :--- | :--- | :--- | :--- |
-| **Option 1 (Chosen — Stack A): Local Web Dashboard + PowerShell/Python Engine** *(Runs locally on `127.0.0.1`, opens in sleek borderless `--app` window)* | **High Precision** (Clean dark/light native instrumentation, crisp tabular telemetry, dark/light theme switch) | `< 1 MB` pure source code! Zero heavy runtime. | **ZERO False Positives!** No `.exe` wrapper/packer needed—100% plain-text auditable code on GitHub! | **Best for Maximum Trust & Clarity** |
-| **Option 2: Tauri v2** *(Rust + React/Tailwind)* | **Modern Web Native** (`EdgeWebView2`) | `~10–15 MB` native installer, ultra-low RAM. | **Medium:** Unsigned `.exe` triggers Windows SmartScreen warnings unless signed with an expensive Code Signing Certificate ($200+/yr) or distributed via MS Store/WinGet. | Great later if publishing signed releases |
-| **Option 3: C# .NET + `WPF-UI`** *(or WinUI 3)* | **Native Windows Fluent** | `~15–60 MB`, direct native Win32/Registry APIs. | **Medium:** Same SmartScreen friction unless code-signed. | Best if building a pure C# native app |
-| **Option 4: Python `PySide6` + `QFluentWidgets`** | **Qt Fluent Widgets** | `~80–120 MB` when packaged. | **High:** PyInstaller `.exe` bundles routinely trigger false-positive Defender heuristics (`Trojan/Wacatac`). | Avoid packaging as PyInstaller EXE |
-
-### Design & Quick-Start Tooling
-- **Double-Click Launch:** Run `Spidown.bat` or `Spidown.ps1` (Standard User — no UAC prompt just to inspect your PC).
-- **Dashboard Architecture:** Pure single-page local web console (`ui/index.html`) paired with the Python/PowerShell backend (`backend/`), featuring live SVG Health gauges, Lucide vector icons, Full Script Preview (`POST /api/preview`), and per-item execution logging.
-
----
-
-## 3. Safety Architecture: How Users Trust It 100%
-
-Users are rightfully cautious of debloaters because aggressive tweaks can break Windows Update, Wi-Fi, Audio, or Printing. Spidown enforces **6 non-negotiable safety pillars**:
-
-1. **Zero-Touch Read-Only Scanner:** Running Spidown initially **makes zero changes** and requires **no Administrator prompt** just to analyze your system.
-2. **3-Tier Safety Coding + Hard-Locked Protected Allowlist:**
-   - **Safe (Green):** Caches, orphaned leftovers, dead startup keys, `DiagTrack`, `SoftLanding`, unused `Xbox`/Store bloat.
-   - **Caution (Amber — Review First):** `WSearch` *(warns: "Safe if you use Everything Search; keep if you rely on Start-menu/Outlook indexing")*, `Package Cache` *(warns about MSI Repair impact)*, `OneDrive`, `Hibernation`, `Power Plan`.
-   - **Protected (Red — Hard-Locked, Never Editable):** `Print Spooler`, `Windows Defender (WinDefend)`, `WLAN AutoConfig`, `Bluetooth Support (bthserv)`, `Windows Audio (Audiosrv)`, `EdgeWebView2 Runtime` *(explains why breaking them bricks core OS features)*.
-3. **Command Inspector & Full Script Preview:** Click any row to inspect the exact plain-text PowerShell command (`cmd`) and revert command (`rev`), or click **Preview Script** to audit the complete combined Apply and Revert scripts before execution.
-4. **Automatic System Restore Point:** Automatically creates `Before_Spidown_YYYYMMDD` via `Checkpoint-Computer` before modifying any service or registry key.
-5. **Auto-Generated `Revert_Changes.ps1`:** Snapshots the *exact prior state* of every modified service, task, and registry key into a portable one-click rollback script (plus uses Recycle Bin by default for file deletions for a 30-day safety net).
-6. **Transparent GitHub Hygiene:** 100% plain-text auditable scripts, clean JSON rule schemas, GitHub Actions CI validation, and clear documentation explaining *how* every detection heuristic works.
+### Run Locally
+```powershell
+git clone https://github.com/marufagul/Spidown.git
+cd Spidown
+.\Spidown.bat
+```
+Or via PowerShell:
+```powershell
+.\Spidown.ps1
+```
+Scanning starts immediately without an Administrator UAC prompt. Elevation is only requested if you choose to **Apply** changes that modify `HKLM` policies, system services, scheduled tasks, or system directories.
 
 ---
 
-## 4. UI Layout (5 Focused Views)
+## Why Diagnostic-First
 
-Live diagnostic interface implemented in [`ui/index.html`](ui/index.html):
-
-1. **System Pulse (Overview):** Health Score ring gauge, C: Free/Used bar, RAM Pressure meter (Physical vs Pagefile + top active consumer), Uptime & Power Plan card, and 4 clickable live diagnostic findings.
-2. **Junk & Abandoned Leftovers:** Categorized into **Orphans** *(no matching Uninstall entry)*, **Browser Caches** *(multi-profile Chrome/Edge/Brave/Opera/Firefox)*, **Dev Caches** *(`npm`, `pip`, `uv`, `pnpm`, `Yarn`, `Cargo`, `Gradle`)*, and **System** *(Temp 7+ days, Thumbnails, Shader Cache, Delivery Optimization, `SoftwareDistribution`, `Package Cache`)*.
-3. **RAM & Background Hogs:** Parent -> Child attribution for disableable background bloat, plus a collapsible read-only **Live Heavy Process Families** view to audit total active RAM usage safely.
-4. **Services, Startup & Task Scheduler:** Filterable switches for Telemetry, Search, Xbox, Third-party Updaters, Startup items (`Run` + `StartupApproved` + missing executable checks), System/UI/Power tweaks, and the hard-locked Protected Allowlist.
-5. **Store & System Apps:** Visual grid of Appx packages measured on disk + permanent **Group Policy lock** (`DisableWindowsConsumerFeatures`) to stop Windows Updates from reinstalling them.
+| Tool | Model | Where Spidown Differs |
+| :--- | :--- | :--- |
+| **WinUtil** *(Chris Titus Tech)* | Static tweaks & WinGet installer matrix | Measures *your* machine first instead of offering a generic static checklist; tracks dead leftover vendor folders. |
+| **Win11Debloat** *(Raphire)* | Interactive CLI / script presets | Provides a visual browser dashboard with parent-child RAM trees, caution notes, and full script preview before running. |
+| **Bloatynosy** *(BuiltbyBel)* | Compiled C# desktop assistant | Zero compiled `.exe` binaries — every line of Python, PowerShell, HTML, and JSON rule logic sits in plain text on disk. |
+| **Winhance** *(memstechtips)* | Conservative PowerShell GUI toggles | Attributes hidden WebView2 worker trees, scans orphaned `AppData` directories safely, and snapshots prior states per item. |
 
 ---
 
-## Documentation & Project Files
+## What It Analyzes
 
-- **[Deep Technical Architecture (`docs/ARCHITECTURE.md`)](docs/ARCHITECTURE.md)** — How Stack A's read-only scanner, parent-child process attribution, orphan detection heuristic, ephemeral `127.0.0.1` CSRF bridge, full script preview, and safe execution pipeline work under the hood.
-- **[UI/UX Design System (`docs/UI_UX_SYSTEM.md`)](docs/UI_UX_SYSTEM.md)** — Design tokens, Precision System Console layout, full script preview workflow, and JSON API schema.
-- **[Live Production Dashboard (`ui/index.html`)](ui/index.html)** — Zero-dependency single-page interface hydrated dynamically from `/api/scan`.
+### 1. System Pulse
+Live hardware & session overview: weighted health posture score, `C:` SSD free/used metrics, physical RAM + pagefile commit pressure, top consumer callout, active Windows Power Plan, uptime, and four clickable findings cards that jump straight to each bottleneck.
+
+### 2. Junk, Cache & Orphan Hunter
+- **Abandoned Leftovers (Orphans):** Walks `Program Files`, `Program Files (x86)`, `ProgramData`, `AppData\Local`, and `AppData\Roaming`, cross-referencing active Uninstall registry entries, installed Appx packages, active Windows services, running process paths, and `PATH` directories. Folders containing `.lic`, `.sqlite`, `.db`, or `.kdbx` files are automatically downgraded from **Safe** to **Caution**. Deleted folders move to the **Windows Recycle Bin** by default for 30-day recovery.
+- **Multi-Profile Browser Caches:** Enumerates all profiles (`Default`, `Profile 1..N`) across Chrome, Edge, Opera, Opera GX, Brave, and Firefox without touching passwords, bookmarks, or EdgeWebView2 runtime files.
+- **Developer Package Caches:** Measures `npm`, `pip`, `uv`, `Yarn`, `pnpm`, `node-gyp`, `Electron`, `Playwright`, Rust `Cargo`, `Gradle`, and `Go` build caches.
+- **Windows System Caches:** `User %TEMP%` (7+ days), `C:\Windows\Temp` (7+ days), `DirectX Shader Cache`, `Explorer thumbcache_*.db`, `Windows Error Reporting (WER)` queues, `EdgeUpdate\Download`, `Delivery Optimization Cache`, `NVIDIA Downloader`, `SoftwareDistribution\Download`, and `Package Cache`.
+
+### 3. RAM & Parent -> Child Process Trees
+Task Manager lists processes flatly. Spidown walks `Win32_Process` `ParentProcessId` links to aggregate child WebView2 renderers under their host (`SearchHost.exe`, `Widgets`, `Copilot.exe`, `IGCC`, `Teams`, `OneDrive`, `Phone Link`), plus surfaces the heaviest uncategorized running applications in a **read-only telemetry** section so you get complete visibility without risking accidental app kills.
+
+### 4. Services, Scheduled Tasks, Startup & Tuning
+- **Telemetry & Diagnostics:** `DiagTrack`, `dmwappushservice`, `DPS`, `PcaSvc`, `MapsBroker`, `WerSvc`, `NvTelemetryContainer`, `CompatTelRunner`, `CEIP`, `SoftLanding`.
+- **Updaters, Search & Gaming:** `WSearch` *(with Everything Search caution warning)*, `DoSvc` (HTTP-only `DODownloadMode=0`), `SysMain`, Xbox Live services & `GameDVR`, Edge/Browser background update tasks.
+- **Startup Verifier:** Cross-checks `HKCU`/`HKLM` `Run` keys with `StartupApproved\Run` binary flags and checks disk paths to spotlight broken orphaned startup keys.
+- **Hard-Locked Allowlist:** `Print Spooler`, `Microsoft Defender (WinDefend)`, `WLAN AutoConfig`, `Bluetooth Support`, `Windows Audio`, and `EdgeWebView2 Runtime` cannot be enabled or mutated via UI or API.
+
+### 5. Store Apps & Reinstall Prevention
+Inspects installed Appx bloat packages with real on-disk footprint sizes and lets you toggle `DisableWindowsConsumerFeatures` across `CloudContent` and `WindowsStore` policies so Windows Feature Updates don't silently reinstall consumer apps.
+
+---
+
+## Safety Architecture
+
+- **Loopback + 256-Bit Token Isolation:** HTTP server binds strictly to `127.0.0.1` on an ephemeral port, enforces `Host` header validation (`127.0.0.1` / `localhost` only), and rejects unauthenticated requests lacking `X-Spidown-Token`.
+- **No Shell Execution From Browser:** `/api/preview` and `/api/apply` accept **only item IDs**, never arbitrary shell commands. Protected (`bad`) and read-only (`info`) items are stripped server-side inside `backend/executor.py` even if requested directly via HTTP.
+- **System Restore Point + Full State Snapshots:** Runs `Checkpoint-Computer` (`Before_Spidown_YYYYMMDD`) and records exact prior service `StartupType` and power scheme GUIDs into `Spidown/logs/Revert_Changes_<TIMESTAMP>.ps1`.
+
+---
+
+## Roadmap
+
+`v0.1.0` establishes the diagnostic engine, safety allowlist, script previewer, and pure-local console. Deeper Windows internals coverage planned for future milestones includes:
+
+- **Provisioned Appx Removal (`Remove-AppxProvisionedPackage -Online`):** Removing bundled Store images system-wide so new user accounts stay clean.
+- **Expanded Windows 11 Service & Scheduled Task Rules:** Deeper catalog covering `RetailDemo`, telemetry/diagnostic tasks, Xbox/AI services, and Shell `Startup` folder links.
+- **Privacy, Recall AI & Edge Policy Pack:** Granular toggles for Windows Recall/AI features, Edge Sidebar/Shopping telemetry, and optional full OneDrive uninstaller + shell namespace cleanup.
+- **One-Click Tuning Profiles:** Presets for `Safe Minimal`, `Laptop Battery & Gaming`, and `Strict Privacy`.
+
+---
+
+## Architecture & Contributing
+
+- [Technical Architecture (`docs/ARCHITECTURE.md`)](docs/ARCHITECTURE.md) — Collectors, orphan detection heuristic, localhost security model, and rollback pipeline.
+- [UI/UX System & API Contract (`docs/UI_UX_SYSTEM.md`)](docs/UI_UX_SYSTEM.md) — Visual tokens and JSON endpoints (`/api/scan`, `/api/preview`, `/api/apply`, `/api/apply/status`, `/api/revert/*`).
+
+Pull requests adding safe Windows telemetry rules, cache definitions in [`backend/rules/`](backend/rules), or collector improvements are welcome. Licensed under the [MIT License](LICENSE).
