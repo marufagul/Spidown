@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Runtime Logs & Generated Scripts
+logs/
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini

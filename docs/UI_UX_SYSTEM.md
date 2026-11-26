@@ -1,0 +1,74 @@
+# Spidown UI/UX Design System & Frontend-Backend API Contract
+
+This document defines the visual language, user experience principles, and JSON API contract between the **Spidown** backend engine (`127.0.0.1`) and the web dashboard UI (`ui/index.html`).
+
+---
+
+## 1. UX Design Principles ("Precision System Console")
+
+1. **Focused Dark & Light Instrument Surface:**
+   - Single neutral slate ramp + single Cobalt accent (`#3b82f6` / `#2563eb`) + strict semantic tokens (`ok`, `warn`, `bad`).
+   - Uses `Segoe UI Variable Display` / `Segoe UI` and `Cascadia Mono` / `Cascadia Code` monospace with `tabular-nums` for disk GB, RAM MB, PIDs, and PowerShell scripts.
+   - Zero emoji in UI chrome — relies exclusively on Lucide vector iconography and clean color indicators.
+2. **Zero Surprise Interactions:**
+   - Sticky impact summary bar shows selected Disk, RAM, and Task counts with a **Preview Full Script** button (`POST /api/preview`) to audit the exact combined Apply + Revert PowerShell scripts before confirming.
+   - Protected OS-critical components (`tier: "bad", locked: true`) render with a Lock icon and cannot be selected or mutated.
+   - Read-only telemetry rows (`tier: "info", locked: true`) provide active process tree visibility without risk of accidental termination.
+3. **Command Inspector Drawer:**
+   - Clicking any row or terminal icon slides open a right-side inspector displaying Safety Tier, Resource Path/Footprint, Plain-English *What* & *Why*, Exact PowerShell command (`cmd`), and Revert command (`rev`).
+
+---
+
+## 2. Frontend <-> Backend JSON API Contract
+
+### `GET /api/scan` & `POST /api/rescan` (Read-Only)
+Returns the live measured state of the Windows machine (types shown below; all values originate from live local telemetry):
+
+```json
+{
+  "meta": {
+    "os": "string",
+    "hostname": "string",
+    "build": "string",
+    "uptime": "string",
+    "power_plan": "string",
+    "health_score": 0,
+    "disk": { "total_gb": 0.0, "used_gb": 0.0, "free_gb": 0.0, "pct": 0 },
+    "ram": { "total_gb": 0.0, "used_gb": 0.0, "free_gb": 0.0, "pagefile_gb": 0.0, "top_consumer": "string" },
+    "counts": { "processes": 0, "tasks": 0, "appx": 0 }
+  },
+  "findings": [
+    {
+      "goto": "junk | ram | svc | apps",
+      "icon": "string",
+      "cls": "ok | warn | acc | red",
+      "title": "string",
+      "sub": "string"
+    }
+  ],
+  "items": [
+    {
+      "id": "string",
+      "tab": "junk | ram | svc | apps",
+      "tier": "ok | warn | bad | info",
+      "sel": false,
+      "locked": false,
+      "needs_admin": false,
+      "name": "string",
+      "what": "string",
+      "why": "string",
+      "cmd": "string",
+      "rev": "string"
+    }
+  ]
+}
+```
+
+### `POST /api/preview` (Requires `X-Spidown-Token` Header)
+Accepts selected `ids` and options (`gpo_lock`, `restore_point`, `recycle_bin`), validates against the allowlist, and returns the exact combined `apply_script`, `revert_script`, `needs_admin`, and `count` without modifying the system.
+
+### `POST /api/apply` (Requires `X-Spidown-Token` Header)
+Accepts **only** trusted item IDs (`ids`, `gpo_lock`, `restore_point`, `recycle_bin` — never raw shell code from the client), generates timestamped scripts in `Spidown/logs/`, creates a System Restore Point, and runs once cleanly.
+
+### `GET /api/apply/status`
+Streams execution progress (`step` 0–4) plus structured per-item outcome entries (`results`: `{id, name, status, detail}`) from `Spidown_Status_*.json`.

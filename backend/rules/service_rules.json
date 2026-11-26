@@ -1,0 +1,381 @@
+{
+  "services": [
+    {
+      "id": "svc_diagtrack",
+      "service_name": "DiagTrack",
+      "g": "telemetry",
+      "name": "DiagTrack — Connected User Experiences & Telemetry",
+      "tier": "ok",
+      "what": "Microsoft's diagnostic telemetry collection service.",
+      "why": "Pure telemetry reporting. Disabling has zero impact on apps or Windows Update."
+    },
+    {
+      "id": "svc_dmwappush",
+      "service_name": "dmwappushservice",
+      "g": "telemetry",
+      "name": "dmwappushservice — WAP Push Routing",
+      "tier": "ok",
+      "what": "Telemetry-adjacent device management push routing.",
+      "why": "Unused on personal laptops outside enterprise MDM management."
+    },
+    {
+      "id": "svc_dps",
+      "service_name": "DPS",
+      "g": "telemetry",
+      "name": "DPS — Diagnostic Policy Service",
+      "tier": "warn",
+      "note": "Disables built-in Windows automated troubleshooters.",
+      "what": "Background service that traces system performance and crashes for diagnostics.",
+      "why": "Saves periodic background disk/CPU tracing overhead; Windows continues operating normally."
+    },
+    {
+      "id": "svc_pcasvc",
+      "service_name": "PcaSvc",
+      "g": "telemetry",
+      "name": "PcaSvc — Program Compatibility Assistant",
+      "tier": "ok",
+      "what": "Monitors launched executables to show legacy compatibility prompts.",
+      "why": "Adds tracking overhead to app launches; legacy apps can still use Properties -> Compatibility manually."
+    },
+    {
+      "id": "svc_wsearch",
+      "service_name": "WSearch",
+      "g": "search",
+      "name": "WSearch — Windows Search Indexer",
+      "tier": "warn",
+      "note": "Safe if you use Everything Search. Keep if you rely on Start menu file search or Outlook search.",
+      "what": "Background file content crawler building Windows' search index database.",
+      "why": "Everything indexes NTFS drives instantaneously with <15 MB RAM, making WSearch redundant disk churn."
+    },
+    {
+      "id": "svc_sysmain",
+      "service_name": "SysMain",
+      "g": "disk",
+      "name": "SysMain (Superfetch)",
+      "tier": "ok",
+      "what": "Preloads frequently opened programs into RAM.",
+      "why": "Designed for slow mechanical HDDs; on fast SSDs with 8 GB RAM, it wastes memory and causes background disk writes."
+    },
+    {
+      "id": "svc_dosvc",
+      "service_name": "DoSvc",
+      "g": "disk",
+      "name": "DoSvc — Delivery Optimization (P2P Updates)",
+      "tier": "warn",
+      "note": "Sets P2P sharing to HTTP-only (DODownloadMode=0) and switches service to Manual.",
+      "what": "Downloads and uploads Windows Update chunks peer-to-peer.",
+      "why": "Stops your PC from uploading update chunks in the background while keeping Windows Update working via HTTP."
+    },
+    {
+      "id": "svc_maps",
+      "service_name": "MapsBroker",
+      "g": "telemetry",
+      "name": "MapsBroker — Downloaded Maps Manager",
+      "tier": "ok",
+      "what": "Manages offline Windows Maps data.",
+      "why": "Unneeded unless you use the Windows Maps desktop app offline."
+    },
+    {
+      "id": "svc_wmp",
+      "service_name": "WMPNetworkSvc",
+      "g": "telemetry",
+      "name": "WMPNetworkSvc — Media Player Network Sharing",
+      "tier": "ok",
+      "what": "Shares local media libraries over UPnP/DLNA.",
+      "why": "Legacy Windows Media Player daemon; unnecessary for modern streaming/VLC."
+    },
+    {
+      "id": "svc_wersvc",
+      "service_name": "WerSvc",
+      "g": "telemetry",
+      "name": "WerSvc — Windows Error Reporting",
+      "tier": "ok",
+      "what": "Collects and uploads crash dump telemetry to Microsoft.",
+      "why": "Safe to disable; stops generating large WER crash queues."
+    },
+    {
+      "id": "svc_xbox",
+      "service_names": ["XblAuthManager", "XblGameSave", "XboxGipSvc", "XboxNetApiSvc"],
+      "g": "xbox",
+      "name": "Xbox Live Services (Auth, Save, Accessory, NetApi)",
+      "tier": "warn",
+      "note": "Only disable if you do NOT use Xbox Game Pass or Xbox PC app.",
+      "what": "Four background services handling Xbox Live authentication and cloud saves.",
+      "why": "Safe to disable for non-Xbox users; breaks Game Pass sign-in if you play Microsoft Store games."
+    },
+    {
+      "id": "svc_edgeupd",
+      "service_names": ["edgeupdate", "edgeupdatem", "MicrosoftEdgeElevationService"],
+      "g": "upd",
+      "name": "Microsoft Edge Background Update Services",
+      "tier": "warn",
+      "note": "Edge updates manually or on browser launch instead of via background services.",
+      "what": "Persistent Edge auto-updater services.",
+      "why": "Reduces background tasks; open Edge occasionally to keep WebView2 patched."
+    },
+    {
+      "id": "svc_nvtel",
+      "service_name": "NvTelemetryContainer",
+      "g": "telemetry",
+      "name": "NVIDIA Telemetry Container",
+      "tier": "ok",
+      "what": "NVIDIA driver diagnostic telemetry collector.",
+      "why": "Zero impact on GPU gaming or CUDA performance."
+    }
+  ],
+  "scheduled_tasks": [
+    {
+      "id": "tsk_compattel",
+      "match": "Microsoft Compatibility Appraiser",
+      "g": "telemetry",
+      "name": "CompatTelRunner — Compatibility Appraiser",
+      "tier": "ok",
+      "what": "Periodically scans installed apps & hardware for Microsoft telemetry.",
+      "why": "Notorious for causing 100% disk/CPU spikes in the background."
+    },
+    {
+      "id": "tsk_ceip",
+      "match_any": ["Consolidator", "UsbCeip"],
+      "g": "telemetry",
+      "name": "Customer Experience Improvement Program (CEIP)",
+      "tier": "ok",
+      "what": "Background telemetry upload tasks under CEIP.",
+      "why": "Pure diagnostic reporting; zero user functionality."
+    },
+    {
+      "id": "tsk_feedback",
+      "match_any": ["DmClient", "DmClientOnScenarioDownload"],
+      "g": "telemetry",
+      "name": "Feedback Hub Collection Tasks (DmClient)",
+      "tier": "ok",
+      "what": "Polls and submits diagnostic feedback data.",
+      "why": "Unnecessary unless submitting Windows Feedback Hub reports."
+    },
+    {
+      "id": "tsk_softlanding",
+      "match_path": "\\SoftLanding\\",
+      "g": "telemetry",
+      "name": "SoftLanding — Suggested Apps & Tip Prompts",
+      "tier": "ok",
+      "what": "Promotional content & tips scheduler.",
+      "why": "Stops Windows from pushing promoted app tips."
+    },
+    {
+      "id": "tsk_nv_crash",
+      "match_prefix": "NvTmRep_CrashReport",
+      "g": "upd",
+      "name": "NVIDIA Crash Report Telemetry Tasks",
+      "tier": "ok",
+      "what": "Uploads NVIDIA driver crash telemetry logs.",
+      "why": "Safe to disable; does not affect display drivers."
+    },
+    {
+      "id": "tsk_browser_upd",
+      "match_any_prefix": ["Opera GX scheduled", "Firefox Background Update", "Firefox Default Browser Agent", "RunPlatformExperienceHelper"],
+      "g": "upd",
+      "name": "Background Browser Telemetry & Update Helpers",
+      "tier": "warn",
+      "note": "Browsers update when opened instead of via background scheduled tasks.",
+      "what": "Scheduled tasks waking Opera GX, Firefox, or Chrome helpers in the background.",
+      "why": "Reduces background wakeups; open your browser periodically to receive security patches."
+    },
+    {
+      "id": "tsk_edge_upd",
+      "match_any_prefix": ["MicrosoftEdgeUpdateTaskMachine", "MicrosoftEdgeUpdateTaskUser"],
+      "g": "upd",
+      "name": "Microsoft Edge Scheduled Auto-Update Tasks",
+      "tier": "warn",
+      "note": "Reduces scheduled EdgeUpdate wakes; Edge/WebView2 still update when launched.",
+      "what": "Hourly/daily background Edge Update scheduler triggers.",
+      "why": "Prevents unnecessary background CPU/disk wakeups when Edge is closed."
+    },
+    {
+      "id": "tsk_diag_disk",
+      "match_any": ["Microsoft-Windows-DiskDiagnosticDataCollector", "MapsUpdateTask", "MapsToastTask"],
+      "g": "telemetry",
+      "name": "Disk Diagnostic Telemetry & Maps Updater Tasks",
+      "tier": "ok",
+      "what": "Collects SMART telemetry and checks offline Windows Maps updates.",
+      "why": "Pure telemetry and unused offline maps polling."
+    }
+  ],
+  "tweaks": [
+    {
+      "id": "tw_cdm",
+      "g": "telemetry",
+      "type": "Registry",
+      "name": "Disable Start Menu Suggestions, Tips & Lockscreen Ads",
+      "tier": "ok",
+      "needs_admin": false,
+      "what": "Turns off Windows ContentDeliveryManager promotional suggestions and silent Store app installs.",
+      "why": "Eliminates promoted app shortcuts and silent ad downloads with zero impact on OS stability.",
+      "check_reg": ["HKCU", "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "SystemPaneSuggestionsEnabled", 0],
+      "cmd_id": "disable_cdm_ads",
+      "cmd_preview": "reg add \"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager\" /v SystemPaneSuggestionsEnabled /t REG_DWORD /d 0 /f\nreg add \"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager\" /v SilentInstalledAppsEnabled /t REG_DWORD /d 0 /f",
+      "rev_preview": "reg add \"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager\" /v SystemPaneSuggestionsEnabled /t REG_DWORD /d 1 /f"
+    },
+    {
+      "id": "tw_bgapps",
+      "g": "telemetry",
+      "type": "Registry",
+      "name": "Disable Background Store/UWP App Execution",
+      "tier": "ok",
+      "needs_admin": false,
+      "what": "Sets GlobalUserDisabled=1 so idle Store apps cannot stay awake in the background.",
+      "why": "Frees RAM and battery while still letting you run any app actively.",
+      "check_reg": ["HKCU", "Software\\Microsoft\\Windows\\CurrentVersion\\BackgroundAccessApplications", "GlobalUserDisabled", 1],
+      "cmd_id": "disable_bg_apps",
+      "cmd_preview": "reg add \"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\BackgroundAccessApplications\" /v GlobalUserDisabled /t REG_DWORD /d 1 /f",
+      "rev_preview": "reg add \"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\BackgroundAccessApplications\" /v GlobalUserDisabled /t REG_DWORD /d 0 /f"
+    },
+    {
+      "id": "tw_copilot_pol",
+      "g": "telemetry",
+      "type": "Registry",
+      "name": "Turn Off Windows Copilot Policy & Taskbar Integration",
+      "tier": "ok",
+      "needs_admin": false,
+      "what": "Sets TurnOffWindowsCopilot=1 under user policy and hides the taskbar Copilot button.",
+      "why": "Prevents Windows shell from preloading Copilot web panels without requiring TrustedInstaller overrides.",
+      "check_reg": ["HKCU", "Software\\Policies\\Microsoft\\Windows\\WindowsCopilot", "TurnOffWindowsCopilot", 1],
+      "cmd_id": "disable_copilot_policy",
+      "cmd_preview": "reg add \"HKCU\\Software\\Policies\\Microsoft\\Windows\\WindowsCopilot\" /v TurnOffWindowsCopilot /t REG_DWORD /d 1 /f",
+      "rev_preview": "reg delete \"HKCU\\Software\\Policies\\Microsoft\\Windows\\WindowsCopilot\" /v TurnOffWindowsCopilot /f"
+    },
+    {
+      "id": "tw_widgets_tb",
+      "g": "telemetry",
+      "type": "Registry",
+      "name": "Hide Taskbar Widgets News & Weather Button",
+      "tier": "ok",
+      "needs_admin": false,
+      "what": "Sets TaskbarDa=0 in Explorer Advanced settings (user-scoped, no permission errors).",
+      "why": "Stops Explorer from pulling live MSN news/weather badges on the taskbar.",
+      "check_reg": ["HKCU", "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "TaskbarDa", 0],
+      "cmd_id": "hide_taskbar_widgets",
+      "cmd_preview": "reg add \"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\" /v TaskbarDa /t REG_DWORD /d 0 /f",
+      "rev_preview": "reg add \"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\" /v TaskbarDa /t REG_DWORD /d 1 /f"
+    },
+    {
+      "id": "tw_edge_boost",
+      "g": "upd",
+      "type": "Policy",
+      "name": "Disable Edge Startup Boost & Background Mode",
+      "tier": "ok",
+      "needs_admin": true,
+      "what": "Disables StartupBoostEnabled and BackgroundModeEnabled policies for Microsoft Edge.",
+      "why": "Stops Edge from pre-launching silently on boot or lingering in memory after windows close.",
+      "check_reg": ["HKLM", "SOFTWARE\\Policies\\Microsoft\\Edge", "StartupBoostEnabled", 0],
+      "cmd_id": "disable_edge_boost",
+      "cmd_preview": "reg add \"HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge\" /v StartupBoostEnabled /t REG_DWORD /d 0 /f\nreg add \"HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge\" /v BackgroundModeEnabled /t REG_DWORD /d 0 /f",
+      "rev_preview": "reg delete \"HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge\" /v StartupBoostEnabled /f\nreg delete \"HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge\" /v BackgroundModeEnabled /f"
+    },
+    {
+      "id": "tw_gamedvr",
+      "g": "xbox",
+      "type": "Registry",
+      "name": "Disable GameDVR Background Screen Capture Hooks",
+      "tier": "ok",
+      "needs_admin": false,
+      "what": "Turns off passive Xbox GameDVR recording hooks.",
+      "why": "Reduces GPU/CPU overhead; OBS and dedicated recorders are unaffected.",
+      "check_reg": ["HKCU", "System\\GameConfigStore", "GameDVR_Enabled", 0],
+      "cmd_id": "disable_gamedvr",
+      "cmd_preview": "reg add \"HKCU\\System\\GameConfigStore\" /v GameDVR_Enabled /t REG_DWORD /d 0 /f\nreg add \"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\GameDVR\" /v AppCaptureEnabled /t REG_DWORD /d 0 /f",
+      "rev_preview": "reg add \"HKCU\\System\\GameConfigStore\" /v GameDVR_Enabled /t REG_DWORD /d 1 /f"
+    },
+    {
+      "id": "tw_fast_ui",
+      "g": "disk",
+      "type": "Registry",
+      "name": "Reduce Menu Hover Delay & Disable Window Minimize Animations",
+      "tier": "warn",
+      "needs_admin": false,
+      "note": "Makes Explorer and Alt-Tab feel snappier at the cost of window zoom animations.",
+      "what": "Sets WindowMetrics MinAnimate=0 and lowers MenuShowDelay to 100ms.",
+      "why": "Eliminates visual animation lag on lower-end or loaded systems; purely cosmetic.",
+      "check_reg": ["HKCU", "Control Panel\\Desktop\\WindowMetrics", "MinAnimate", "0"],
+      "cmd_id": "fast_ui_animations",
+      "cmd_preview": "reg add \"HKCU\\Control Panel\\Desktop\\WindowMetrics\" /v MinAnimate /t REG_SZ /d 0 /f\nreg add \"HKCU\\Control Panel\\Desktop\" /v MenuShowDelay /t REG_SZ /d 100 /f",
+      "rev_preview": "reg add \"HKCU\\Control Panel\\Desktop\\WindowMetrics\" /v MinAnimate /t REG_SZ /d 1 /f\nreg add \"HKCU\\Control Panel\\Desktop\" /v MenuShowDelay /t REG_SZ /d 400 /f"
+    },
+    {
+      "id": "tw_power_perf",
+      "g": "disk",
+      "type": "Power",
+      "name": "Switch Power Plan to High Performance",
+      "tier": "warn",
+      "needs_admin": false,
+      "note": "Improves CPU clock responsiveness on AC power; reduces unplugged laptop battery life.",
+      "what": "Activates Windows' High Performance power profile instead of Balanced / Power saver.",
+      "why": "Eliminates aggressive core parking and CPU throttle delays during heavy workloads.",
+      "cmd_id": "set_power_highperf",
+      "cmd_preview": "powercfg /setactive 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c",
+      "rev_preview": "powercfg /setactive 381b4222-f694-41f0-9685-ff5bb260df2e"
+    },
+    {
+      "id": "tw_hibernate",
+      "g": "disk",
+      "type": "System",
+      "name": "Disable Hibernation (Remove hiberfil.sys)",
+      "tier": "warn",
+      "needs_admin": true,
+      "note": "Disables Hibernate & Fast Startup, freeing multiple GB of C: space.",
+      "what": "Removes C:\\hiberfil.sys (a RAM-sized disk file used for hibernate state).",
+      "why": "Great disk savings if you always Shut Down or Sleep instead of Hibernating.",
+      "cmd_id": "disable_hibernate",
+      "cmd_preview": "powercfg /hibernate off",
+      "rev_preview": "powercfg /hibernate on"
+    }
+  ],
+  "protected": [
+    {
+      "id": "prot_spooler",
+      "service_name": "Spooler",
+      "type": "Service",
+      "name": "Print Spooler (Spooler)",
+      "what": "Windows print queue manager.",
+      "why": "Protected allowlist: disabling breaks physical printers and Microsoft Print-to-PDF."
+    },
+    {
+      "id": "prot_defender",
+      "service_name": "WinDefend",
+      "type": "Service",
+      "name": "Microsoft Defender Antivirus (WinDefend)",
+      "what": "Real-time built-in malware protection.",
+      "why": "Protected allowlist: never disable your primary OS security shield."
+    },
+    {
+      "id": "prot_wlan",
+      "service_name": "WlanSvc",
+      "type": "Service",
+      "name": "WLAN AutoConfig (WlanSvc)",
+      "what": "Windows Wi-Fi connection manager.",
+      "why": "Protected allowlist: disabling breaks wireless internet immediately."
+    },
+    {
+      "id": "prot_bt",
+      "service_name": "bthserv",
+      "type": "Service",
+      "name": "Bluetooth Support Service (bthserv)",
+      "what": "Core Bluetooth audio and peripheral stack.",
+      "why": "Protected allowlist: disabling disconnects headphones, mice, and keyboards."
+    },
+    {
+      "id": "prot_audio",
+      "service_name": "Audiosrv",
+      "type": "Service",
+      "name": "Windows Audio (Audiosrv)",
+      "what": "System audio endpoint mixer.",
+      "why": "Protected allowlist: disabling silences the entire machine."
+    },
+    {
+      "id": "prot_webview2",
+      "service_name": "EdgeWebView2",
+      "type": "Runtime",
+      "name": "Microsoft Edge WebView2 Runtime",
+      "what": "Shared embedded web runtime used by Office, Outlook, and modern Windows apps.",
+      "why": "Protected allowlist: forcefully removing WebView2 breaks dozens of installed apps."
+    }
+  ]
+}

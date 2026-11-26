@@ -1,0 +1,242 @@
+{
+  "apps": [
+    {
+      "match": "Microsoft.Copilot",
+      "name": "Microsoft Copilot",
+      "pub": "Microsoft Corporation",
+      "tier": "ok",
+      "hue": 210,
+      "winget_id": "9NHTSMRB6KFW",
+      "what": "Pre-installed AI assistant wrapper.",
+      "why": "Standalone app; removing it does not break Windows stability or Edge browsing."
+    },
+    {
+      "match": "MicrosoftWindows.Client.WebExperience",
+      "name": "Windows Widgets (WebExperience)",
+      "pub": "Microsoft Corporation",
+      "tier": "ok",
+      "hue": 195,
+      "winget_id": "9MSSGKG348SP",
+      "what": "Hosts the taskbar Widgets board inside Edge WebView2.",
+      "why": "Purely optional; uninstalling stops WidgetBoard/WidgetService from consuming RAM on boot."
+    },
+    {
+      "match": "Microsoft.WidgetsPlatformRuntime",
+      "name": "Widgets Platform Runtime",
+      "pub": "Microsoft Corporation",
+      "tier": "ok",
+      "hue": 200,
+      "winget_id": "",
+      "what": "Runtime host companion for Windows 11 Widgets.",
+      "why": "Unused once Widgets board is removed."
+    },
+    {
+      "match": "Clipchamp.Clipchamp",
+      "name": "Clipchamp Video Editor",
+      "pub": "Microsoft Corporation",
+      "tier": "ok",
+      "hue": 280,
+      "winget_id": "9P1J8S7CCWWT",
+      "what": "Web-wrapped video editor bundled with Windows 11.",
+      "why": "Independent consumer app; safe to remove if unused."
+    },
+    {
+      "match": "Microsoft.BingNews",
+      "name": "Microsoft News",
+      "pub": "Microsoft Corporation",
+      "tier": "ok",
+      "hue": 340,
+      "winget_id": "9WZDNCRFHVFW",
+      "what": "Preinstalled MSN news feed app.",
+      "why": "No OS dependencies."
+    },
+    {
+      "match": "Microsoft.BingWeather",
+      "name": "Bing Weather",
+      "pub": "Microsoft Corporation",
+      "tier": "ok",
+      "hue": 190,
+      "winget_id": "9WZDNCRFJ3Q2",
+      "what": "MSN Weather desktop app.",
+      "why": "Safe to uninstall; weather can be viewed in any browser."
+    },
+    {
+      "match": "Microsoft.BingSearch",
+      "name": "Microsoft Bing Search",
+      "pub": "Microsoft Corporation",
+      "tier": "ok",
+      "hue": 220,
+      "winget_id": "",
+      "what": "Bing Web Search Store plugin.",
+      "why": "Unnecessary if you prefer your own search engine."
+    },
+    {
+      "match": "Microsoft.PowerAutomateDesktop",
+      "name": "Power Automate Desktop",
+      "pub": "Microsoft Corporation",
+      "tier": "ok",
+      "hue": 215,
+      "winget_id": "9NFTBG6KDGBT",
+      "what": "Enterprise RPA workflow tool bundled on consumer Windows.",
+      "why": "Unused by most home users; safe removal."
+    },
+    {
+      "match": "Microsoft.MicrosoftSolitaireCollection",
+      "name": "Microsoft Solitaire Collection",
+      "pub": "Microsoft Studios",
+      "tier": "ok",
+      "hue": 30,
+      "winget_id": "9WZDNCRFHWD2",
+      "what": "Ad-supported card games.",
+      "why": "Standalone game package."
+    },
+    {
+      "match": "Microsoft.GetHelp",
+      "name": "Get Help",
+      "pub": "Microsoft Corporation",
+      "tier": "ok",
+      "hue": 140,
+      "winget_id": "9PKDZBMV1H3T",
+      "what": "Microsoft support troubleshooter launcher.",
+      "why": "No system dependencies."
+    },
+    {
+      "match": "Microsoft.Getstarted",
+      "name": "Microsoft Tips",
+      "pub": "Microsoft Corporation",
+      "tier": "ok",
+      "hue": 120,
+      "winget_id": "9WZDNCRFJ3RZ",
+      "what": "Windows welcome tips app.",
+      "why": "Purely promotional tutorials."
+    },
+    {
+      "match": "Microsoft.WindowsFeedbackHub",
+      "name": "Feedback Hub",
+      "pub": "Microsoft Corporation",
+      "tier": "ok",
+      "hue": 250,
+      "winget_id": "9NBLGGH4R32N",
+      "what": "Diagnostic & feedback reporting app.",
+      "why": "Only needed if participating in Windows Insider feedback."
+    },
+    {
+      "match": "Microsoft.MixedReality.Portal",
+      "name": "Mixed Reality Portal",
+      "pub": "Microsoft Corporation",
+      "tier": "ok",
+      "hue": 265,
+      "winget_id": "9NG1H8B3ZC7M",
+      "what": "Deprecated Windows Mixed Reality VR headset app.",
+      "why": "Microsoft deprecated WMR in Windows 11 24H2+; safe to remove."
+    },
+    {
+      "match": "Microsoft.People",
+      "name": "Microsoft People",
+      "pub": "Microsoft Corporation",
+      "tier": "ok",
+      "hue": 175,
+      "winget_id": "9NBLGGH10PG8",
+      "what": "Legacy contacts app.",
+      "why": "Safe to remove."
+    },
+    {
+      "match": "Microsoft.Todos",
+      "name": "Microsoft To Do",
+      "pub": "Microsoft Corporation",
+      "tier": "ok",
+      "hue": 205,
+      "winget_id": "9NBLGGH5R558",
+      "what": "Task list app.",
+      "why": "Safe to remove if you don't use Microsoft To Do."
+    },
+    {
+      "match": "Microsoft.ZuneMusic",
+      "name": "Windows Media Player (Modern)",
+      "pub": "Microsoft Corporation",
+      "tier": "warn",
+      "note": "Keep if you use Windows Media Player for audio playback; safe if you use VLC.",
+      "hue": 320,
+      "winget_id": "9WZDNCRFJ3PT",
+      "what": "Built-in UWP audio/media player.",
+      "why": "Safe if you prefer VLC, foobar2000, or browser streaming."
+    },
+    {
+      "match": "Microsoft.ZuneVideo",
+      "name": "Movies & TV",
+      "pub": "Microsoft Corporation",
+      "tier": "warn",
+      "note": "Safe to remove if you use VLC or browser streaming.",
+      "hue": 330,
+      "winget_id": "9WZDNCRFJ3P2",
+      "what": "Built-in UWP video player.",
+      "why": "Optional media player; VLC covers all codecs."
+    },
+    {
+      "match": "MicrosoftCorporationII.QuickAssist",
+      "name": "Quick Assist",
+      "pub": "Microsoft Corporation",
+      "tier": "warn",
+      "note": "Keep if you receive or give remote desktop support via Microsoft Quick Assist.",
+      "hue": 160,
+      "winget_id": "9P7BP5VNWKX5",
+      "what": "Remote screen-sharing support app.",
+      "why": "Useful for remote help; otherwise unused."
+    },
+    {
+      "match": "MSTeams",
+      "name": "Microsoft Teams (New)",
+      "pub": "Microsoft Corporation",
+      "tier": "warn",
+      "note": "Keep if you attend Teams meetings in the desktop app.",
+      "hue": 235,
+      "winget_id": "XP8BT8DW290MPQ",
+      "what": "Microsoft Teams desktop client.",
+      "why": "Remove only if you don't use Teams or prefer Teams in browser."
+    },
+    {
+      "match": "Microsoft.YourPhone",
+      "name": "Phone Link",
+      "pub": "Microsoft Corporation",
+      "tier": "warn",
+      "note": "Keep if you sync Android/iPhone calls and notifications.",
+      "hue": 185,
+      "winget_id": "9NMPG99PQLSN",
+      "what": "Smartphone mirroring & notification bridge.",
+      "why": "Remove if you don't pair your phone with Windows."
+    },
+    {
+      "match": "Microsoft.XboxApp",
+      "name": "Xbox Console Companion",
+      "pub": "Microsoft Corporation",
+      "tier": "warn",
+      "note": "Safe if you don't play Xbox / Game Pass games.",
+      "hue": 135,
+      "winget_id": "",
+      "what": "Legacy Xbox companion app.",
+      "why": "Optional gaming companion."
+    },
+    {
+      "match": "Microsoft.GamingApp",
+      "name": "Xbox App",
+      "pub": "Microsoft Corporation",
+      "tier": "warn",
+      "note": "Breaks PC Game Pass launcher if removed.",
+      "hue": 130,
+      "winget_id": "9MV0B5HZVK9Z",
+      "what": "Modern Xbox Game Pass launcher.",
+      "why": "Required for Microsoft Store PC Game Pass games."
+    },
+    {
+      "match": "Microsoft.XboxGamingOverlay",
+      "name": "Xbox Game Bar",
+      "pub": "Microsoft Corporation",
+      "tier": "warn",
+      "note": "Disables Win+G overlay; OBS/other recorders unaffected.",
+      "hue": 125,
+      "winget_id": "9NZKPSTSNW4P",
+      "what": "Win+G gaming overlay.",
+      "why": "Only needed if using Xbox Game Bar."
+    }
+  ]
+}

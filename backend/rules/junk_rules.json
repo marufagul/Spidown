@@ -1,0 +1,288 @@
+{
+  "protected_vendor_dirs": [
+    "microsoft", "microsoft.net", "microsoft sdks", "microsoft visual studio",
+    "windows defender", "windows mail", "windows media player", "windows nt",
+    "windows photo viewer", "windows sidebar", "windowspowershell", "windowsapps",
+    "modifiablewindowsapps", "windows kits", "common files", "internet explorer",
+    "msbuild", "reference assemblies", "dotnet", "uninstall information", "unp",
+    "nvidia", "nvidia corporation", "intel", "amd", "realtek", "application verifier",
+    "difx", "windows", "package cache", "microsoft.powershell",
+    "usoshared", "usoprivate", "ssh", "chocolatey", "vb", "tablet", "wacom",
+    "hp", "mi", "xiaomi", "timi personal computing", "dell", "lenovo", "asus", "acer",
+    "epson", "canon", "brother", "logitech", "razer", "corsair", "steelseries",
+    "datronicsoft", "pchealthcheck", "bonjour", "npcap", "usbpcap"
+  ],
+  "protected_appdata_dirs": [
+    "microsoft", "packages", "temp", "programs", "publishers", "connecteddevicesplatform",
+    "d3dscache", "fontconfig", "dbg", "history", "squirreltemp", "crashdumps",
+    "peerdistrepub", "elevateddiagnostics", "comms", "diagnostics", "placeholder",
+    "virtualstore", "low", "roaming", "local", "locallow"
+  ],
+  "browser_caches": [
+    {
+      "id": "b_chrome",
+      "name": "Chrome browser caches",
+      "base": "%LOCALAPPDATA%\\Google\\Chrome\\User Data",
+      "multi_profile": true,
+      "subdirs": ["Cache", "Code Cache", "GPUCache", "DawnWebGPUCache", "DawnGraphiteCache", "Service Worker\\CacheStorage", "Service Worker\\ScriptCache"],
+      "process_check": "chrome",
+      "tier": "ok",
+      "what": "Cached web assets, compiled JS bytecode, and service worker storage across all Chrome profiles.",
+      "why": "Pure cache. Passwords, bookmarks, extensions, and open tabs are untouched. Rebuilds automatically as you browse."
+    },
+    {
+      "id": "b_edge",
+      "name": "Microsoft Edge browser caches",
+      "base": "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data",
+      "multi_profile": true,
+      "subdirs": ["Cache", "Code Cache", "GPUCache", "DawnWebGPUCache", "DawnGraphiteCache", "Service Worker\\CacheStorage"],
+      "process_check": "msedge",
+      "tier": "ok",
+      "what": "Edge HTTP and script caches (completely separate from the protected EdgeWebView2 runtime).",
+      "why": "Safe cache only. Does not delete saved logins or break apps embedding EdgeWebView2."
+    },
+    {
+      "id": "b_opera_gx",
+      "name": "Opera GX browser caches",
+      "base": "%LOCALAPPDATA%\\Opera Software\\Opera GX Stable",
+      "multi_profile": false,
+      "subdirs": ["Cache", "System Cache", "Code Cache", "GPUCache", "Service Worker\\CacheStorage"],
+      "process_check": "opera",
+      "tier": "ok",
+      "what": "Opera GX web and GPU shader cache.",
+      "why": "Pure cache. Saved tabs, bookmarks, and extensions remain completely intact."
+    },
+    {
+      "id": "b_opera",
+      "name": "Opera Stable browser caches",
+      "base": "%LOCALAPPDATA%\\Opera Software\\Opera Stable",
+      "multi_profile": false,
+      "subdirs": ["Cache", "System Cache", "Code Cache", "GPUCache"],
+      "process_check": "opera",
+      "tier": "ok",
+      "what": "Opera browser HTTP and code cache.",
+      "why": "Pure cache, regenerates automatically on demand."
+    },
+    {
+      "id": "b_brave",
+      "name": "Brave browser caches",
+      "base": "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data",
+      "multi_profile": true,
+      "subdirs": ["Cache", "Code Cache", "GPUCache", "Service Worker\\CacheStorage"],
+      "process_check": "brave",
+      "tier": "ok",
+      "what": "Brave HTTP and WebGL shader cache across profiles.",
+      "why": "Safe regenerable cache; wallet and bookmarks are untouched."
+    },
+    {
+      "id": "b_firefox",
+      "name": "Firefox browser caches",
+      "base": "%LOCALAPPDATA%\\Mozilla\\Firefox\\Profiles",
+      "multi_profile": true,
+      "subdirs": ["cache2", "startupCache", "jumpListCache"],
+      "process_check": "firefox",
+      "tier": "ok",
+      "what": "Mozilla Firefox disk cache across profiles.",
+      "why": "Pure cache; logins, bookmarks, and addons are unaffected."
+    }
+  ],
+  "dev_caches": [
+    {
+      "id": "d_npm",
+      "name": "npm package cache",
+      "path": "%LOCALAPPDATA%\\npm-cache",
+      "tier": "ok",
+      "what": "Tarball archive cache kept by npm after installing Node packages.",
+      "why": "npm re-downloads packages if needed again. Equivalent to `npm cache clean --force`."
+    },
+    {
+      "id": "d_pip",
+      "name": "Python pip cache",
+      "path": "%LOCALAPPDATA%\\pip\\cache",
+      "tier": "ok",
+      "what": "Cached Python wheel (.whl) and source archives from pip installs.",
+      "why": "pip automatically fetches wheels again on demand. Zero impact on active virtual environments."
+    },
+    {
+      "id": "d_uv",
+      "name": "uv Python cache",
+      "path": "%LOCALAPPDATA%\\uv\\cache",
+      "tier": "ok",
+      "what": "Astral uv package & wheel cache.",
+      "why": "Safe regenerable cache; installed uv tools and Python binaries remain intact."
+    },
+    {
+      "id": "d_yarn",
+      "name": "Yarn package cache",
+      "path": "%LOCALAPPDATA%\\Yarn\\Cache",
+      "tier": "ok",
+      "what": "Cached Yarn JavaScript packages.",
+      "why": "Safe to clear; projects retain their node_modules and lockfiles."
+    },
+    {
+      "id": "d_nodegyp",
+      "name": "node-gyp build cache",
+      "path": "%LOCALAPPDATA%\\node-gyp",
+      "tier": "ok",
+      "what": "Downloaded Node.js C++ header archives for native addons.",
+      "why": "Re-downloaded automatically if building a native Node module."
+    },
+    {
+      "id": "d_electron",
+      "name": "Electron binary cache",
+      "path": "%LOCALAPPDATA%\\electron\\Cache",
+      "tier": "ok",
+      "what": "Cached Electron zip distributions from past builds.",
+      "why": "Pure download cache; safely cleared."
+    },
+    {
+      "id": "d_playwright",
+      "name": "Playwright browser cache",
+      "path": "%LOCALAPPDATA%\\ms-playwright",
+      "tier": "warn",
+      "what": "Downloaded headless Chromium/Firefox/WebKit binaries for Playwright automation.",
+      "why": "Safe to remove if not running Playwright tests right now; re-downloads via `playwright install`."
+    },
+    {
+      "id": "d_pnpm",
+      "name": "pnpm content-addressable store",
+      "path": "%LOCALAPPDATA%\\pnpm\\store",
+      "tier": "warn",
+      "what": "Shared package store used by pnpm hardlinks.",
+      "why": "pnpm re-fetches packages on next install; run `pnpm store prune` instead if actively developing offline."
+    },
+    {
+      "id": "d_cargo",
+      "name": "Rust Cargo registry cache",
+      "path": "%USERPROFILE%\\.cargo\\registry\\cache",
+      "tier": "ok",
+      "what": "Compressed `.crate` archives downloaded by Cargo.",
+      "why": "Pure download archive; compiled toolchains and binaries stay completely intact."
+    },
+    {
+      "id": "d_gradle",
+      "name": "Gradle build & wrapper cache",
+      "path": "%USERPROFILE%\\.gradle\\caches",
+      "tier": "warn",
+      "what": "Cached Java/Kotlin/Android dependency jars from Gradle builds.",
+      "why": "Gradle re-downloads dependencies on your next build."
+    },
+    {
+      "id": "d_gobuild",
+      "name": "Go build cache",
+      "path": "%LOCALAPPDATA%\\go-build",
+      "tier": "ok",
+      "what": "Incremental compilation object cache managed by Go.",
+      "why": "Equivalent to `go clean -cache`; regenerates automatically during future builds."
+    }
+  ],
+  "system_caches": [
+    {
+      "id": "sys_usertemp",
+      "name": "User Temp folder (%TEMP%)",
+      "path": "%TEMP%",
+      "min_age_days": 7,
+      "tier": "ok",
+      "needs_admin": false,
+      "what": "Temporary extraction files, logs, and scratch artifacts older than 7 days.",
+      "why": "Only removes files untouched for 7+ days and safely skips anything currently locked by active apps."
+    },
+    {
+      "id": "sys_wintemp",
+      "name": "Windows System Temp (C:\\Windows\\Temp)",
+      "path": "C:\\Windows\\Temp",
+      "min_age_days": 7,
+      "tier": "ok",
+      "needs_admin": true,
+      "what": "System-level installer scratch files and diagnostic temp logs older than 7 days.",
+      "why": "Safe cleanup target; active files are skipped automatically."
+    },
+    {
+      "id": "sys_d3d",
+      "name": "DirectX Shader Cache",
+      "path": "%LOCALAPPDATA%\\D3DSCache",
+      "min_age_days": 0,
+      "tier": "ok",
+      "needs_admin": false,
+      "what": "Pre-compiled GPU shaders cached by Windows games and 3D apps.",
+      "why": "Pure cache. Games briefly recompile shaders on next launch if needed."
+    },
+    {
+      "id": "sys_thumb",
+      "name": "Explorer Thumbnail Cache (thumbcache_*.db)",
+      "path": "%LOCALAPPDATA%\\Microsoft\\Windows\\Explorer",
+      "file_prefixes": ["thumbcache_"],
+      "min_age_days": 0,
+      "tier": "ok",
+      "needs_admin": false,
+      "what": "Windows File Explorer's pre-rendered image and video thumbnail databases.",
+      "why": "Rebuilds cleanly when folders are opened; locked active DB handles are skipped safely."
+    },
+    {
+      "id": "sys_wer",
+      "name": "Windows Error Reporting Queues",
+      "paths": [
+        "C:\\ProgramData\\Microsoft\\Windows\\WER\\ReportArchive",
+        "C:\\ProgramData\\Microsoft\\Windows\\WER\\ReportQueue",
+        "%LOCALAPPDATA%\\Microsoft\\Windows\\WER\\ReportArchive"
+      ],
+      "min_age_days": 0,
+      "tier": "ok",
+      "needs_admin": true,
+      "what": "Old application crash dumps and diagnostic reports queued for Microsoft.",
+      "why": "Pure post-crash telemetry logs; deleting frees space with zero impact."
+    },
+    {
+      "id": "sys_edge_dl",
+      "name": "Microsoft Edge Update Installer Cache",
+      "path": "C:\\Program Files (x86)\\Microsoft\\EdgeUpdate\\Download",
+      "min_age_days": 0,
+      "tier": "ok",
+      "needs_admin": true,
+      "what": "Already-applied Edge installer ZIP/CRX packages left behind after updates.",
+      "why": "Edge keeps old setup binaries here after patching; deleting affects zero browser settings."
+    },
+    {
+      "id": "sys_do_cache",
+      "name": "Windows Delivery Optimization Cache",
+      "path": "C:\\Windows\\ServiceProfiles\\NetworkService\\AppData\\Local\\Microsoft\\Windows\\DeliveryOptimization\\Cache",
+      "min_age_days": 0,
+      "tier": "ok",
+      "needs_admin": true,
+      "stop_service": "DoSvc",
+      "what": "Staged Windows Update peer-to-peer delivery chunks.",
+      "why": "Safe cache cleanup; Windows Update re-fetches required chunks cleanly via HTTP."
+    },
+    {
+      "id": "sys_nv_dl",
+      "name": "NVIDIA Driver Installer Cache",
+      "path": "C:\\ProgramData\\NVIDIA Corporation\\Downloader",
+      "min_age_days": 0,
+      "tier": "ok",
+      "needs_admin": true,
+      "what": "Old NVIDIA GeForce/App driver installer packages left after driver updates.",
+      "why": "Drivers are already installed; these downloaded installer archives serve no ongoing purpose."
+    },
+    {
+      "id": "sys_wu",
+      "name": "Windows Update Download Cache",
+      "path": "C:\\Windows\\SoftwareDistribution\\Download",
+      "min_age_days": 0,
+      "tier": "warn",
+      "needs_admin": true,
+      "stop_service": "wuauserv",
+      "what": "Downloaded Windows Update payload installers — including already-installed updates.",
+      "why": "Safe to clean when updates are not actively pending a reboot; Windows Update re-fetches anything still needed."
+    },
+    {
+      "id": "sys_pkgcache",
+      "name": "Installer Package Cache",
+      "path": "C:\\ProgramData\\Package Cache",
+      "min_age_days": 0,
+      "tier": "warn",
+      "needs_admin": true,
+      "what": "Cached MSI/EXE installers kept by Visual Studio, Windows SDK, and C++ Redistributables.",
+      "why": "Deleting frees major space, but breaks 'Repair' or clean 'Uninstall' for products whose MSI lives here."
+    }
+  ]
+}
