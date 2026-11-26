@@ -132,7 +132,8 @@ Spidown/
 ├── Spidown.bat                     # Double-click launcher (no Admin needed to scan!)
 ├── Spidown.ps1                     # PowerShell entrypoint & fallback bootstrap
 ├── backend/
-│   ├── server.py                   # Ephemeral 127.0.0.1 HTTP server + CSRF token + API
+│   ├── server.py                   # Ephemeral 127.0.0.1 HTTP server + CSRF token + API & /mcp
+│   ├── mcp_server.py               # Read-only MCP Streamable HTTP JSON-RPC 2.0 handler
 │   ├── scanner.py                  # Read-only Windows analyzer (Disk, RAM, Orphans, Tasks)
 │   ├── executor.py                 # Allowlist validator, Full Script Preview, Restore Point & Revert
 │   └── rules/

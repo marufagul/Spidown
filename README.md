@@ -103,14 +103,45 @@ Inspects installed Appx bloat packages with real on-disk footprint sizes and let
 
 ---
 
-## Roadmap
+## Built-In Read-Only MCP Server (AI Agent Integration)
 
-`v0.1.0` establishes the diagnostic engine, safety allowlist, script previewer, and pure-local console. Deeper Windows internals coverage planned for future milestones includes:
+Whenever Spidown launches, it also exposes a **read-only Model Context Protocol (MCP)** endpoint (`Streamable HTTP` / JSON-RPC 2.0) on `127.0.0.1` alongside the dashboard:
 
-- **Provisioned Appx Removal (`Remove-AppxProvisionedPackage -Online`):** Removing bundled Store images system-wide so new user accounts stay clean.
-- **Expanded Windows 11 Service & Scheduled Task Rules:** Deeper catalog covering `RetailDemo`, telemetry/diagnostic tasks, Xbox/AI services, and Shell `Startup` folder links.
-- **Privacy, Recall AI & Edge Policy Pack:** Granular toggles for Windows Recall/AI features, Edge Sidebar/Shopping telemetry, and optional full OneDrive uninstaller + shell namespace cleanup.
-- **One-Click Tuning Profiles:** Presets for `Safe Minimal`, `Laptop Battery & Gaming`, and `Strict Privacy`.
+```text
+http://127.0.0.1:<port>/mcp?token=<MCP_TOKEN>
+```
+
+You can inspect, copy the URL or ready-to-paste `mcpServers` JSON snippet, or mask the MCP IP on screen anytime using the **Hide IP** switch on System Pulse (useful when recording or screen-sharing).
+
+### Available Read-Only MCP Tools
+- `spidown_get_summary` — Live OS build, health posture, Disk/RAM/pagefile/power metrics, and top 4 findings.
+- `spidown_list_items` — Filter scanned items by `tab` (`junk`, `ram`, `svc`, `apps`), safety `tier` (`ok`, `warn`, `bad`, `info`), or search query.
+- `spidown_inspect_item` — Inspect full folder paths, child PID breakdowns, safety reasoning, and exact command/revert previews for an item ID.
+- `spidown_get_ram_trees` — Pull parent->child RAM process attribution trees across both background bloat and active running applications.
+- `spidown_trigger_rescan` — Re-run the read-only diagnostic sweep and return updated metrics.
+
+```json
+{
+  "mcpServers": {
+    "spidown": {
+      "url": "http://127.0.0.1:<port>/mcp?token=<MCP_TOKEN>"
+    }
+  }
+}
+```
+
+> **Strict Separation:** The MCP server is **100% read-only**. Connected AI agents can analyze your machine's scan data and explain trade-offs, but cannot mutate files, services, tasks, or registry keys through MCP.
+
+---
+
+## Roadmap (Future Goals — Not Completed Yet)
+
+`v0.1.0` establishes the read-only diagnostic engine, UI dashboard, full script previewer, rollback generator, and read-only MCP endpoint. Deeper Windows internals coverage is planned for upcoming releases—where deeper work belongs in future versions:
+
+1. **Provisioned Store Bloat (`Remove-AppxProvisionedPackage -Online`)** so removed built-in apps stay gone across new profiles and major feature updates.
+2. **Much deeper Windows Service, Task & Shell Startup catalogs** (35–60+ safe/optional services, `RetailDemo`, telemetry tasks across `Appraiser`/`DiskDiagnostic`, and Shell `StartupApproved\StartupFolder` shortcuts).
+3. **Deep Windows 11 Privacy & AI Controls** (Windows Recall / AI policies, Edge Sidebar/Shopping/Telemetry policies, full OneDrive uninstaller + File Explorer sidebar cleanup, Explorer ads/suggestions).
+4. **One-Click Tuning Profiles** (`Safe Minimal`, `Laptop Battery & Gaming`, `Strict Privacy`) so users don't have to pick dozens of switches individually.
 
 ---
 

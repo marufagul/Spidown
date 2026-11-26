@@ -283,6 +283,24 @@ section.tab.active{display:block;animation:fadeSlide .18s ease-out}
 .finding-body span{font-size:12px;color:var(--text-3);display:block;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .finding .go{color:var(--text-3);flex:none}
 
+.mcp-bar{
+  margin-top:14px;background:var(--surface);border:1px solid var(--border);
+  border-radius:10px;padding:13px 15px;
+  display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+}
+.mcp-info{display:flex;flex-direction:column;gap:3px;min-width:0}
+.mcp-title{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:650;color:var(--text);flex-wrap:wrap}
+.mcp-sub{font-size:12px;color:var(--text-3)}
+.mcp-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mcp-addr{
+  font-family:var(--mono);font-size:11.5px;color:var(--text-2);
+  background:var(--surface-sunken);border:1px solid var(--border);
+  border-radius:6px;padding:6px 10px;max-width:340px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.mcp-addr.masked{color:var(--text-3);font-style:italic}
+.mcp-hide-lbl{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--text-2);cursor:pointer;margin-left:2px}
+
 /* ================ DATA ROWS & CONTROLS ================ */
 .group{margin-bottom:20px}
 .group-h{display:flex;align-items:baseline;gap:10px;margin:0 2px 8px}
@@ -632,6 +650,26 @@ section.tab.active{display:block;animation:fadeSlide .18s ease-out}
           <div class="card"><div class="skel" style="height:18px;width:60%;margin-bottom:8px"></div><div class="skel" style="height:12px;width:88%"></div></div>
           <div class="card"><div class="skel" style="height:18px;width:62%;margin-bottom:8px"></div><div class="skel" style="height:12px;width:82%"></div></div>
         </div>
+
+        <div class="mcp-bar" id="mcpCard">
+          <div class="mcp-info">
+            <div class="mcp-title">
+              <i data-lucide="terminal" style="color:var(--accent)"></i>
+              <span>AI Agent MCP Server</span>
+              <span class="tierb t-ok"><span class="dot"></span>Read-Only · 5 tools</span>
+            </div>
+            <div class="mcp-sub">Let an AI agent inspect these Disk, RAM &amp; startup findings safely via local MCP HTTP.</div>
+          </div>
+          <div class="mcp-controls">
+            <div class="mcp-addr" id="mcpAddr">Loading endpoint…</div>
+            <button class="tool-btn" id="mcpCopyUrl" title="Copy MCP URL"><i data-lucide="copy"></i> Copy URL</button>
+            <button class="tool-btn" id="mcpCopyJson" title="Copy mcpServers JSON config"><i data-lucide="code-2"></i> Copy JSON</button>
+            <label class="mcp-hide-lbl" title="Mask MCP IP address on screen">
+              <span class="sw"><input type="checkbox" id="mcpHideChk"><span class="track"></span></span>
+              <span>Hide IP</span>
+            </label>
+          </div>
+        </div>
       </section>
 
       <!-- TAB 2: JUNK -->
@@ -892,10 +930,28 @@ const T={
 
 let ITEMS=[];
 let META=null;
+let MCP_INFO=null;
 let INITIAL_GPO=false;
 let LAST_PREVIEW={apply_script:'',revert_script:'',active:'apply'};
 const S={tab:'pulse',junk:{g:'all',q:''},svc:{g:'all',q:''},apps:{g:'all'},drawer:null};
 const byId=id=>ITEMS.find(i=>i.id===id);
+
+function renderMcpCard(){
+  const hide=!!$('#mcpHideChk').checked;
+  const el=$('#mcpAddr');
+  if(!MCP_INFO||!MCP_INFO.url){
+    el.textContent='Unavailable';
+    el.classList.add('masked');
+    return;
+  }
+  if(hide){
+    el.textContent='MCP IP & token hidden on screen';
+    el.classList.add('masked');
+  }else{
+    el.textContent=MCP_INFO.url;
+    el.classList.remove('masked');
+  }
+}
 
 function apiHeaders(){
   return {'Content-Type':'application/json','X-Spidown-Token':window.__SPIDOWN_TOKEN__||''};
@@ -1295,8 +1351,14 @@ async function loadInitialScan(){
   }
   try{
     $('#scanErr').style.display='none';
-    const data=await apiGet('/api/scan');
+    const [data, mcp]=await Promise.all([
+      apiGet('/api/scan'),
+      apiGet('/api/mcp/info').catch(()=>null),
+    ]);
     ITEMS=data.items||[];
+    MCP_INFO=mcp;
+    $('#mcpHideChk').checked=localStorage.getItem('spidown_hide_mcp')==='1';
+    renderMcpCard();
     hydrateMeta(data.meta,data.findings);
     renderAll();recalc();
     $('#scanTime').textContent='just now';
@@ -1406,6 +1468,19 @@ $('#dwCopy').addEventListener('click',()=>{
   navigator.clipboard.writeText(S.drawer.cmd).then(()=>toast('Command copied')).catch(()=>toast('Copy failed'));
 });
 $('#gpoChk').addEventListener('change',()=>recalc());
+$('#mcpHideChk').addEventListener('change',e=>{
+  localStorage.setItem('spidown_hide_mcp',e.target.checked?'1':'0');
+  renderMcpCard();
+});
+$('#mcpCopyUrl').addEventListener('click',()=>{
+  if(!MCP_INFO||!MCP_INFO.url)return;
+  navigator.clipboard.writeText(MCP_INFO.url).then(()=>toast('Read-only MCP URL copied')).catch(()=>toast('Copy failed'));
+});
+$('#mcpCopyJson').addEventListener('click',()=>{
+  if(!MCP_INFO||!MCP_INFO.url)return;
+  const cfg=JSON.stringify({mcpServers:{spidown:{url:MCP_INFO.url}}},null,2);
+  navigator.clipboard.writeText(cfg).then(()=>toast('MCP JSON config copied')).catch(()=>toast('Copy failed'));
+});
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){
     closeDrawer();

@@ -72,3 +72,9 @@ Accepts **only** trusted item IDs (`ids`, `gpo_lock`, `restore_point`, `recycle_
 
 ### `GET /api/apply/status`
 Streams execution progress (`step` 0–4) plus structured per-item outcome entries (`results`: `{id, name, status, detail}`) from `Spidown_Status_*.json`.
+
+### `GET /api/mcp/info` (Requires `X-Spidown-Token` Header)
+Returns the active local read-only MCP endpoint metadata (`url`, `endpoint`, `port`, `tools`) so the System Pulse card can display or mask the MCP IP cleanly.
+
+### `POST /mcp` (Read-Only Model Context Protocol — Streamable HTTP JSON-RPC 2.0)
+Requires `Host` (`127.0.0.1` / `localhost`) and `MCP_TOKEN` (`Authorization: Bearer`, `X-Spidown-Token`, or `?token=`). Handles `initialize`, `notifications/initialized`, `ping`, `tools/list`, `tools/call` (`spidown_get_summary`, `spidown_list_items`, `spidown_inspect_item`, `spidown_get_ram_trees`, `spidown_trigger_rescan`), `resources/list`, and `resources/read` strictly read-only.

@@ -23,9 +23,13 @@ if ROOT_DIR not in sys.path:
 
 from backend.scanner import run_full_scan
 from backend.executor import ApplyManager, build_scripts
+from backend.mcp_server import MCP_PROTOCOL_VERSION, MCP_TOOLS, SERVER_INFO, handle_mcp_jsonrpc
 
 UI_PATH = os.path.join(ROOT_DIR, "ui", "index.html")
 SESSION_TOKEN = secrets.token_urlsafe(32)
+MCP_TOKEN = secrets.token_urlsafe(24)
+MCP_SESSION_ID = secrets.token_hex(16)
+SERVER_PORT = 0
 APPLY_MGR = ApplyManager()
 
 SCAN_LOCK = threading.Lock()
@@ -63,12 +67,38 @@ class SpidownHandler(BaseHTTPRequestHandler):
     def _check_token(self):
         return self.headers.get("X-Spidown-Token") == SESSION_TOKEN
 
-    def _send_json(self, obj, code=200):
+    def _check_mcp_token(self, parsed):
+        if self.headers.get("X-Spidown-Token") == MCP_TOKEN:
+            return True
+        auth = self.headers.get("Authorization") or ""
+        if auth.startswith("Bearer ") and auth[7:].strip() == MCP_TOKEN:
+            return True
+        qs = urllib.parse.parse_qs(parsed.query)
+        return (qs.get("token") or [""])[0] == MCP_TOKEN
+
+    def _mcp_info(self):
+        port = SERVER_PORT or self.server.server_address[1]
+        base_mcp = f"http://127.0.0.1:{port}/mcp"
+        full_url = f"{base_mcp}?token={MCP_TOKEN}"
+        return {
+            "enabled": True,
+            "readonly": True,
+            "protocol_version": MCP_PROTOCOL_VERSION,
+            "ip": "127.0.0.1",
+            "port": port,
+            "endpoint": base_mcp,
+            "url": full_url,
+            "tools": [t["name"] for t in MCP_TOOLS],
+        }
+
+    def _send_json(self, obj, code=200, extra_headers=None):
         body = json.dumps(obj).encode("utf-8")
         self.send_response(code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(body)))
+        for k, v in (extra_headers or {}).items():
+            self.send_header(k, v)
         self.end_headers()
         self.wfile.write(body)
 
@@ -79,6 +109,22 @@ class SpidownHandler(BaseHTTPRequestHandler):
 
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
+
+        if path == "/mcp":
+            if not self._check_mcp_token(parsed):
+                self._send_json({"error": "Unauthorized MCP token"}, 403)
+                return
+            if "text/event-stream" in (self.headers.get("Accept") or ""):
+                self.send_error(405, "Method Not Allowed")
+                return
+            self._send_json({
+                "status": "ready",
+                "readonly": True,
+                "protocolVersion": MCP_PROTOCOL_VERSION,
+                "serverInfo": SERVER_INFO,
+                "tools": [t["name"] for t in MCP_TOOLS],
+            })
+            return
 
         if path == "/" or path == "/index.html":
             qs = urllib.parse.parse_qs(parsed.query)
@@ -112,6 +158,10 @@ class SpidownHandler(BaseHTTPRequestHandler):
             self._send_json(_safe_ui_payload(data))
             return
 
+        if path == "/api/mcp/info":
+            self._send_json(self._mcp_info())
+            return
+
         if path == "/api/apply/status":
             self._send_json(APPLY_MGR.get_status())
             return
@@ -131,8 +181,8 @@ class SpidownHandler(BaseHTTPRequestHandler):
         self.send_error(404, "Not Found")
 
     def do_POST(self):
-        if not self._check_host() or not self._check_token():
-            self._send_json({"error": "Forbidden"}, 403)
+        if not self._check_host():
+            self._send_json({"error": "Forbidden Host"}, 403)
             return
 
         parsed = urllib.parse.urlparse(self.path)
@@ -142,6 +192,26 @@ class SpidownHandler(BaseHTTPRequestHandler):
         try:
             req = json.loads(raw_body.decode("utf-8"))
         except Exception:
+            req = None
+
+        if path == "/mcp":
+            if not self._check_mcp_token(parsed):
+                self._send_json({"error": "Unauthorized MCP token"}, 403)
+                return
+            code, resp_obj = handle_mcp_jsonrpc(req, get_scan)
+            if code == 202 or resp_obj is None:
+                self.send_response(202)
+                self.send_header("Mcp-Session-Id", MCP_SESSION_ID)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            self._send_json(resp_obj, code=code, extra_headers={"Mcp-Session-Id": MCP_SESSION_ID})
+            return
+
+        if not self._check_token():
+            self._send_json({"error": "Forbidden"}, 403)
+            return
+        if req is None:
             req = {}
 
         if path == "/api/rescan":
@@ -214,10 +284,14 @@ def main():
     print(f"[+] Scan complete: {m['os']} ({m['hostname']}) | Health Score: {m['health_score']}/100")
     print(f"[+] Found {len(data['items'])} actionable / audited items.")
 
+    global SERVER_PORT
     server = ThreadingHTTPServer(("127.0.0.1", 0), SpidownHandler)
     port = server.server_address[1]
+    SERVER_PORT = port
     url = f"http://127.0.0.1:{port}/?token={SESSION_TOKEN}"
+    mcp_url = f"http://127.0.0.1:{port}/mcp?token={MCP_TOKEN}"
     print(f"[+] Localhost dashboard active at: http://127.0.0.1:{port}/")
+    print(f"[+] Read-Only MCP Endpoint (AI agents): {mcp_url}")
 
     browser = _find_app_browser()
     if browser:
