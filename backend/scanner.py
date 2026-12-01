@@ -11,7 +11,10 @@ import re
 import shutil
 import subprocess
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
+
+from backend.power_hardware import build_hardware_power_section, collect_hardware_power_telemetry
 
 RULES_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "rules")
 
@@ -236,7 +239,12 @@ def run_full_scan():
     svc_rules = _load_json("service_rules.json")
     appx_rules = _load_json("appx_rules.json")
 
-    raw = _collect_windows_telemetry()
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        f_base = pool.submit(_collect_windows_telemetry)
+        f_hw = pool.submit(collect_hardware_power_telemetry)
+        raw = f_base.result()
+        hw_raw = f_hw.result()
+
     os_info = raw["os"]
     processes = raw.get("processes") or []
     services = raw.get("services") or []
@@ -1008,19 +1016,34 @@ def run_full_scan():
         }
 
     # -------------------------------------------------------------------------
-    # 5. COMPUTE LIVE HEALTH SCORE & TOP FINDINGS
+    # 5. DEEP HARDWARE, POWER, DUAL-GPU & HIDDEN SETTINGS (`power` tab)
     # -------------------------------------------------------------------------
-    rec_disk = sum(i.get("size", 0) for i in items)
-    rec_ram = sum(i.get("ram", 0) for i in items if not i.get("locked"))
+    hw_res = build_hardware_power_section(raw, hw_raw, os_info)
+    items.extend(hw_res["items"])
+    action_map.update(hw_res["action_map"])
+    hw_meta = hw_res["hardware"]
+
+    # -------------------------------------------------------------------------
+    # 6. COMPUTE LIVE HEALTH SCORE & TOP FINDINGS
+    # -------------------------------------------------------------------------
+    rec_disk = sum(i.get("size", 0) for i in items if not i.get("locked") and i.get("tier") != "info")
+    rec_ram = sum(i.get("ram", 0) for i in items if not i.get("locked") and i.get("tier") != "info")
     bloat_svcs = len([i for i in items if i["tab"] == "svc" and not i.get("locked")])
     bloat_apps = len([i for i in items if i["tab"] == "apps"])
 
-    # Score out of 100 based on live free space %, RAM headroom, and recoverable clutter
+    # Score out of 100 based on free space, RAM headroom, clutter, and S0/GPU posture
     score = 96
     score -= min(22, int(rec_disk * 1.5))
     score -= min(22, int(rec_ram / 40))
     score -= min(18, bloat_svcs * 2)
     score -= min(12, bloat_apps * 2)
+    if hw_meta.get("is_laptop") and hw_meta["sleep"].get("s0_idle") and not hw_meta["sleep"].get("standby_shield_active"):
+        score -= 8
+    if hw_meta.get("is_dual_gpu") and not hw_meta.get("gpu_powersave_routing"):
+        score -= 5
+    if free_gb / max(total_gb, 1) < 0.20:
+        score -= 10
+    health_score = max(25, min(98, score))
     if free_gb / max(total_gb, 1) < 0.20:
         score -= 10
     health_score = max(25, min(98, score))
@@ -1132,6 +1155,7 @@ def run_full_scan():
             "power_plan": os_info.get("power_plan") or "Balanced",
             "health_score": health_score,
             "gpo_locked": bool(raw.get("gpo_locked", False)),
+            "hardware": hw_meta,
             "disk": {
                 "model": os_info.get("disk_model") or "Local Disk",
                 "media": os_info.get("disk_media") or "SSD",
@@ -1155,6 +1179,7 @@ def run_full_scan():
             },
         },
         "findings": findings,
+        "hidden_insights": hw_res["hidden_insights"],
         "items": items,
         "action_map": action_map,
     }

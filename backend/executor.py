@@ -253,7 +253,154 @@ def _build_item_commands(iid, act, use_recycle):
         else:
             rev.append(f"# Store package {act['pkg_name']} can be restored from Microsoft Store")
 
+    elif kind == "power_action":
+        _append_power_commands(act, app, rev)
+
+    elif kind == "purge_edge":
+        # Strictly uninstall Edge browser binaries and updater tasks — NEVER touch EdgeWebView2
+        app.extend([
+            "taskkill /F /IM msedge.exe /T 2>$null | Out-Null",
+            "taskkill /F /IM MicrosoftEdgeUpdate.exe /T 2>$null | Out-Null",
+            "foreach ($root in @(\"$env:ProgramFiles(x86)\\Microsoft\\Edge\\Application\", \"$env:ProgramFiles\\Microsoft\\Edge\\Application\")) {",
+            "  if (Test-Path $root) {",
+            "    Get-ChildItem -LiteralPath $root -Directory -ErrorAction SilentlyContinue | ForEach-Object {",
+            "      $inst = Join-Path $_.FullName 'Installer\\setup.exe'",
+            "      if (Test-Path $inst) { & $inst --uninstall --system-level --verbose-logging --force-uninstall | Out-Null }",
+            "    }",
+            "  }",
+            "}",
+            "Remove-Item -LiteralPath \"$env:LocalAppData\\Microsoft\\Edge\" -Recurse -Force -ErrorAction SilentlyContinue",
+            "Remove-Item -LiteralPath \"$env:ProgramFiles(x86)\\Microsoft\\Edge\" -Recurse -Force -ErrorAction SilentlyContinue",
+            "Remove-Item -LiteralPath \"$env:ProgramFiles(x86)\\Microsoft\\EdgeUpdate\" -Recurse -Force -ErrorAction SilentlyContinue",
+            "Disable-ScheduledTask -TaskName 'MicrosoftEdgeUpdateTaskMachineCore' -ErrorAction SilentlyContinue | Out-Null",
+            "Disable-ScheduledTask -TaskName 'MicrosoftEdgeUpdateTaskMachineUA' -ErrorAction SilentlyContinue | Out-Null",
+            "New-Item -Path 'HKLM:\\SOFTWARE\\Microsoft\\EdgeUpdate' -Force | Out-Null",
+            "Set-ItemProperty -Path 'HKLM:\\SOFTWARE\\Microsoft\\EdgeUpdate' -Name 'DoNotUpdateToEdgeWithChromium' -Value 1 -Type DWord",
+        ])
+        rev.extend([
+            "Remove-ItemProperty -Path 'HKLM:\\SOFTWARE\\Microsoft\\EdgeUpdate' -Name 'DoNotUpdateToEdgeWithChromium' -ErrorAction SilentlyContinue",
+            "winget install --id Microsoft.Edge --source winget --accept-package-agreements",
+        ])
+
     return app, rev
+
+
+def _append_power_commands(act, app, rev):
+    """Build exact PowerShell commands and state-preserving rollback lines for Power & Hidden actions."""
+    cid = act.get("cmd_id", "")
+    bal = "381b4222-f694-41f0-9685-ff5bb260df2e"
+
+    if cid == "enable_standby_shield":
+        prior = act.get("prior") or {}
+        app.extend([
+            "powercfg /hibernate on",
+            "powercfg -attributes SUB_BUTTONS LIDACTION -ATTRIB_HIDE",
+            "powercfg -attributes SUB_SLEEP HIBERNATEIDLE -ATTRIB_HIDE",
+            "powercfg -attributes SUB_PCIEXPRESS ASPM -ATTRIB_HIDE",
+            "powercfg -setdcvalueindex SCHEME_CURRENT SUB_BUTTONS LIDACTION 2",
+            f"powercfg -setdcvalueindex {bal} SUB_BUTTONS LIDACTION 2",
+            "powercfg -setdcvalueindex SCHEME_CURRENT SUB_SLEEP HIBERNATEIDLE 600",
+            f"powercfg -setdcvalueindex {bal} SUB_SLEEP HIBERNATEIDLE 600",
+            "powercfg -setdcvalueindex SCHEME_CURRENT SUB_PCIEXPRESS ASPM 2",
+            f"powercfg -setdcvalueindex {bal} SUB_PCIEXPRESS ASPM 2",
+            "powercfg /setactive SCHEME_CURRENT",
+        ])
+        act_lid_dc = prior.get("act_lid_dc") if prior.get("act_lid_dc") is not None else 1
+        bal_lid_dc = prior.get("bal_lid_dc") if prior.get("bal_lid_dc") is not None else 1
+        act_hib_dc = prior.get("act_hibid_dc") if prior.get("act_hibid_dc") is not None else 0
+        bal_hib_dc = prior.get("bal_hibid_dc") if prior.get("bal_hibid_dc") is not None else 0
+        act_aspm_dc = prior.get("act_aspm_dc") if prior.get("act_aspm_dc") is not None else 1
+        bal_aspm_dc = prior.get("bal_aspm_dc") if prior.get("bal_aspm_dc") is not None else 1
+        rev.extend([
+            f"powercfg -setdcvalueindex SCHEME_CURRENT SUB_BUTTONS LIDACTION {act_lid_dc}",
+            f"powercfg -setdcvalueindex {bal} SUB_BUTTONS LIDACTION {bal_lid_dc}",
+            f"powercfg -setdcvalueindex SCHEME_CURRENT SUB_SLEEP HIBERNATEIDLE {act_hib_dc}",
+            f"powercfg -setdcvalueindex {bal} SUB_SLEEP HIBERNATEIDLE {bal_hib_dc}",
+            f"powercfg -setdcvalueindex SCHEME_CURRENT SUB_PCIEXPRESS ASPM {act_aspm_dc}",
+            f"powercfg -setdcvalueindex {bal} SUB_PCIEXPRESS ASPM {bal_aspm_dc}",
+            "powercfg /setactive SCHEME_CURRENT",
+        ])
+        if not prior.get("hiber_exists"):
+            rev.append("powercfg /hibernate off")
+
+    elif cid == "set_lid_ac":
+        target_ac = int(act.get("target_ac", 0))
+        prior_ac = int(act.get("prior_ac", 1))
+        app.extend([
+            "powercfg -attributes SUB_BUTTONS LIDACTION -ATTRIB_HIDE",
+            f"powercfg -setacvalueindex SCHEME_CURRENT SUB_BUTTONS LIDACTION {target_ac}",
+            "powercfg /setactive SCHEME_CURRENT",
+        ])
+        rev.extend([
+            f"powercfg -setacvalueindex SCHEME_CURRENT SUB_BUTTONS LIDACTION {prior_ac}",
+            "powercfg /setactive SCHEME_CURRENT",
+        ])
+
+    elif cid == "disable_fast_startup":
+        app.append("Set-ItemProperty -Path 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Power' -Name 'HiberbootEnabled' -Value 0 -Type DWord")
+        rev.append("Set-ItemProperty -Path 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Power' -Name 'HiberbootEnabled' -Value 1 -Type DWord")
+
+    elif cid == "set_gpu_powersave":
+        prior_val = act.get("prior_val") or ""
+        app.extend([
+            "New-Item -Path 'HKCU:\\Software\\Microsoft\\DirectX\\UserGpuPreferences' -Force | Out-Null",
+            "Set-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\DirectX\\UserGpuPreferences' -Name 'DirectXUserGlobalSettings' -Value 'GpuPreference=1;' -Type String",
+        ])
+        if prior_val:
+            rev.append(f"Set-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\DirectX\\UserGpuPreferences' -Name 'DirectXUserGlobalSettings' -Value {_ps_quote(prior_val)} -Type String")
+        else:
+            rev.append("Remove-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\DirectX\\UserGpuPreferences' -Name 'DirectXUserGlobalSettings' -ErrorAction SilentlyContinue")
+
+    elif cid == "set_hwsch":
+        app.append(f"Set-ItemProperty -Path 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\GraphicsDrivers' -Name 'HwSchMode' -Value {int(act['target_val'])} -Type DWord")
+        rev.append(f"Set-ItemProperty -Path 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\GraphicsDrivers' -Name 'HwSchMode' -Value {int(act['prior_val'])} -Type DWord")
+
+    elif cid == "tune_cpu_boost":
+        prior_dc = int(act.get("prior_dc", 2))
+        app.extend([
+            "powercfg -attributes SUB_PROCESSOR be337238-0d82-4146-a960-4f3749d470c7 -ATTRIB_HIDE",
+            "powercfg -setdcvalueindex SCHEME_CURRENT SUB_PROCESSOR be337238-0d82-4146-a960-4f3749d470c7 3",
+            "powercfg /setactive SCHEME_CURRENT",
+        ])
+        rev.append(f"powercfg -setdcvalueindex SCHEME_CURRENT SUB_PROCESSOR be337238-0d82-4146-a960-4f3749d470c7 {prior_dc}")
+        if act.get("was_hidden"):
+            rev.append("powercfg -attributes SUB_PROCESSOR be337238-0d82-4146-a960-4f3749d470c7 +ATTRIB_HIDE")
+        rev.append("powercfg /setactive SCHEME_CURRENT")
+
+    elif cid == "activate_ultimate_perf":
+        existing = act.get("existing_ult_guid") or ""
+        prior_g = act.get("prior_scheme_guid") or bal
+        if existing:
+            app.append(f"powercfg /setactive {existing}")
+        else:
+            app.extend([
+                "$dupOut = (powercfg -duplicatescheme e9a42b02-d5df-448d-aa00-03f14749eb61) | Out-String",
+                "if ($dupOut -match '([a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12})') {",
+                "  powercfg /setactive $Matches[1]",
+                "}",
+            ])
+        rev.append(f"powercfg /setactive {prior_g}")
+
+    elif cid == "activate_balanced":
+        prior_g = act.get("prior_scheme_guid") or bal
+        app.append(f"powercfg /setactive {bal}")
+        rev.append(f"powercfg /setactive {prior_g}")
+
+    elif cid == "create_godmode":
+        qp = _ps_quote(act["path"])
+        app.append(f"New-Item -Path {qp} -ItemType Directory -Force | Out-Null")
+        rev.append(f"if (Test-Path -LiteralPath {qp}) {{ Remove-Item -LiteralPath {qp} -Force -ErrorAction SilentlyContinue }}")
+
+    elif cid == "enable_storage_sense":
+        app.extend([
+            "New-Item -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\StorageSense\\Parameters\\StoragePolicy' -Force | Out-Null",
+            "Set-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\StorageSense\\Parameters\\StoragePolicy' -Name '01' -Value 1 -Type DWord",
+        ])
+        rev.append("Set-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\StorageSense\\Parameters\\StoragePolicy' -Name '01' -Value 0 -Type DWord -ErrorAction SilentlyContinue")
+
+    elif cid == "reset_network_stack":
+        app.extend(["netsh int ip reset | Out-Null", "netsh winsock reset | Out-Null"])
+        rev.append("# Network stack reset leaves automatic TCP/IP & Winsock defaults; reboot completes cleanup.")
 
 
 def filter_approved_actions(scan_data, selected_ids):
@@ -272,6 +419,8 @@ def filter_approved_actions(scan_data, selected_ids):
             continue
         if act.get("locked") or act.get("tier") in ("bad", "info"):
             continue
+        if act.get("kind") == "purge_edge" and not act.get("alt_browsers"):
+            continue  # Never remove Edge if no fallback browser verified
         approved.append((iid, act, ui_item))
     return approved
 

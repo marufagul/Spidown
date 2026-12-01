@@ -84,13 +84,19 @@ Live hardware & session overview: weighted health posture score, `C:` SSD free/u
 ### 3. RAM & Parent -> Child Process Trees
 Task Manager lists processes flatly. Spidown walks `Win32_Process` `ParentProcessId` links to aggregate child WebView2 renderers under their host (`SearchHost.exe`, `Widgets`, `Copilot.exe`, `IGCC`, `Teams`, `OneDrive`, `Phone Link`), plus surfaces the heaviest uncategorized running applications in a **read-only telemetry** section so you get complete visibility without risking accidental app kills.
 
-### 4. Services, Scheduled Tasks, Startup & Tuning
+### 4. Power, Dual-GPU & Hidden Windows Settings (Dedicated Tab)
+- **Modern Standby (S0) Lid & Idle Hibernate Shield:** Detects `Standby (S0)` laptops lacking S3 sleep and protects against closed-lid overheating/battery drain (`LIDACTION=2` on battery, `10-min HIBERNATEIDLE=600` fallback, `PCIe ASPM=2` max savings across Balanced & Active schemes, while keeping AC fast Sleep).
+- **Dual-GPU Zero-Watt Switching & `DEVPKEY_Device_PowerData` Telemetry:** Checks integrated vs discrete GPUs without waking NVIDIA/AMD drivers (`D3 Off · 0W` vs `D0 Awake`) and configures global Desktop Power Saving (`DirectXUserGlobalSettings = GpuPreference=1;`) so Optimus auto-wakes your discrete GPU only for games/3D/CUDA.
+- **Native Battery Wear & Hidden Controls:** Reads `powercfg /batteryreport /xml` unprivileged (`Design` vs `Full Charge mWh` health %), exposes hidden `PERFBOOSTMODE` CPU boost tuning, unlocks `Ultimate Performance` (`e9a42b02-...`) with an S0 laptop battery guard, toggles `Fast Startup` without touching Hibernate, creates Desktop `God Mode`, and provides a guarded **Microsoft Edge Purge** (`--force-uninstall` + reinstall lock) strictly unlocked only when another browser (`Chrome`, `Firefox`, `Opera`, `Brave`) is verified installed while keeping `EdgeWebView2` intact.
+- **First-Run Hidden Insights Modal:** Automatically highlights hardware-specific hidden discoveries on launch with **Close for now** and **Don't show again** persisted across sessions in `logs/spidown_prefs.json`.
+
+### 5. Services, Scheduled Tasks, Startup & Tuning
 - **Telemetry & Diagnostics:** `DiagTrack`, `dmwappushservice`, `DPS`, `PcaSvc`, `MapsBroker`, `WerSvc`, `NvTelemetryContainer`, `CompatTelRunner`, `CEIP`, `SoftLanding`.
 - **Updaters, Search & Gaming:** `WSearch` *(with Everything Search caution warning)*, `DoSvc` (HTTP-only `DODownloadMode=0`), `SysMain`, Xbox Live services & `GameDVR`, Edge/Browser background update tasks.
 - **Startup Verifier:** Cross-checks `HKCU`/`HKLM` `Run` keys with `StartupApproved\Run` binary flags and checks disk paths to spotlight broken orphaned startup keys.
 - **Hard-Locked Allowlist:** `Print Spooler`, `Microsoft Defender (WinDefend)`, `WLAN AutoConfig`, `Bluetooth Support`, `Windows Audio`, and `EdgeWebView2 Runtime` cannot be enabled or mutated via UI or API.
 
-### 5. Store Apps & Reinstall Prevention
+### 6. Store Apps & Reinstall Prevention
 Inspects installed Appx bloat packages with real on-disk footprint sizes and lets you toggle `DisableWindowsConsumerFeatures` across `CloudContent` and `WindowsStore` policies so Windows Feature Updates don't silently reinstall consumer apps.
 
 ---
@@ -114,8 +120,9 @@ http://127.0.0.1:<port>/mcp?token=<MCP_TOKEN>
 You can inspect, copy the URL or ready-to-paste `mcpServers` JSON snippet, or mask the MCP IP on screen anytime using the **Hide IP** switch on System Pulse (useful when recording or screen-sharing).
 
 ### Available Read-Only MCP Tools
-- `spidown_get_summary` — Live OS build, health posture, Disk/RAM/pagefile/power metrics, and top 4 findings.
-- `spidown_list_items` — Filter scanned items by `tab` (`junk`, `ram`, `svc`, `apps`), safety `tier` (`ok`, `warn`, `bad`, `info`), or search query.
+- `spidown_get_summary` — Live OS build, health posture, Disk/RAM/pagefile/power metrics, hardware profile, and top findings.
+- `spidown_get_hardware_power` — Deep S0/S3 sleep states, battery health `mWh`, hidden AC/DC `PowerSettings` indexes (`LIDACTION`, `HIBERNATEIDLE`, `ASPM`, `PERFBOOSTMODE`), dual-GPU `D0`/`D3` states, CPU/DIMM topology, alternative browsers, and triggered Hidden Insights.
+- `spidown_list_items` — Filter scanned items by `tab` (`junk`, `ram`, `power`, `svc`, `apps`), safety `tier` (`ok`, `warn`, `bad`, `info`), or search query.
 - `spidown_inspect_item` — Inspect full folder paths, child PID breakdowns, safety reasoning, and exact command/revert previews for an item ID.
 - `spidown_get_ram_trees` — Pull parent->child RAM process attribution trees across both background bloat and active running applications.
 - `spidown_trigger_rescan` — Re-run the read-only diagnostic sweep and return updated metrics.

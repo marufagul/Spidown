@@ -298,34 +298,6 @@
       "cmd_id": "fast_ui_animations",
       "cmd_preview": "reg add \"HKCU\\Control Panel\\Desktop\\WindowMetrics\" /v MinAnimate /t REG_SZ /d 0 /f\nreg add \"HKCU\\Control Panel\\Desktop\" /v MenuShowDelay /t REG_SZ /d 100 /f",
       "rev_preview": "reg add \"HKCU\\Control Panel\\Desktop\\WindowMetrics\" /v MinAnimate /t REG_SZ /d 1 /f\nreg add \"HKCU\\Control Panel\\Desktop\" /v MenuShowDelay /t REG_SZ /d 400 /f"
-    },
-    {
-      "id": "tw_power_perf",
-      "g": "disk",
-      "type": "Power",
-      "name": "Switch Power Plan to High Performance",
-      "tier": "warn",
-      "needs_admin": false,
-      "note": "Improves CPU clock responsiveness on AC power; reduces unplugged laptop battery life.",
-      "what": "Activates Windows' High Performance power profile instead of Balanced / Power saver.",
-      "why": "Eliminates aggressive core parking and CPU throttle delays during heavy workloads.",
-      "cmd_id": "set_power_highperf",
-      "cmd_preview": "powercfg /setactive 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c",
-      "rev_preview": "powercfg /setactive 381b4222-f694-41f0-9685-ff5bb260df2e"
-    },
-    {
-      "id": "tw_hibernate",
-      "g": "disk",
-      "type": "System",
-      "name": "Disable Hibernation (Remove hiberfil.sys)",
-      "tier": "warn",
-      "needs_admin": true,
-      "note": "Disables Hibernate & Fast Startup, freeing multiple GB of C: space.",
-      "what": "Removes C:\\hiberfil.sys (a RAM-sized disk file used for hibernate state).",
-      "why": "Great disk savings if you always Shut Down or Sleep instead of Hibernating.",
-      "cmd_id": "disable_hibernate",
-      "cmd_preview": "powercfg /hibernate off",
-      "rev_preview": "powercfg /hibernate on"
     }
   ],
   "protected": [

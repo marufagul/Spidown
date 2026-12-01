@@ -30,10 +30,11 @@ python backend\scanner.py
 ### Repository Layout
 
 - `backend/scanner.py` — Read-only Windows telemetry collectors and rule matching
+- `backend/power_hardware.py` — Battery health XML, `powercfg`, hidden AC/DC indexes, dual-GPU D0/D3 power states, and Edge guard
 - `backend/executor.py` — Script builder (`/api/preview`), Restore Point & `Revert_Changes_*.ps1` engine
-- `backend/server.py` — `127.0.0.1` HTTP server, token enforcement, and `/mcp` host routing
+- `backend/server.py` — `127.0.0.1` HTTP server, token enforcement, user prefs, and `/mcp` host routing
 - `backend/mcp_server.py` — Read-only MCP Streamable HTTP JSON-RPC 2.0 implementation
-- `backend/rules/` — Declarative JSON catalogs (`junk_rules.json`, `process_rules.json`, `service_rules.json`, `appx_rules.json`)
+- `backend/rules/` — Declarative JSON catalogs (`junk_rules.json`, `process_rules.json`, `service_rules.json`, `appx_rules.json`, `power_rules.json`)
 - `ui/index.html` — Offline single-page console (dark/light themes, drawer, script preview, MCP card)
 
 ---

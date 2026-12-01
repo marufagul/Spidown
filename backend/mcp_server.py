@@ -37,7 +37,7 @@ MCP_TOOLS = [
             "properties": {
                 "tab": {
                     "type": "string",
-                    "enum": ["junk", "ram", "svc", "apps"],
+                    "enum": ["junk", "ram", "power", "svc", "apps"],
                     "description": "Filter by diagnostic category tab.",
                 },
                 "tier": {
@@ -90,6 +90,19 @@ MCP_TOOLS = [
         },
     },
     {
+        "name": "spidown_get_hardware_power",
+        "description": (
+            "Return deep read-only hardware, S0 Modern Standby vs S3 sleep states, battery health mWh, "
+            "hidden AC/DC PowerSettings indexes (LIDACTION, HIBERNATEIDLE, ASPM, PERFBOOSTMODE), dual-GPU "
+            "D0/D3 power states, CPU/RAM DIMM topology, alternative browsers, and triggered Hidden Insights."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": False,
+        },
+    },
+    {
         "name": "spidown_trigger_rescan",
         "description": "Run a fresh read-only diagnostic sweep on the host Windows PC and return updated summary metrics.",
         "inputSchema": {
@@ -105,6 +118,12 @@ MCP_RESOURCES = [
         "uri": "spidown://scan/summary",
         "name": "System Pulse Summary",
         "description": "Live OS, Disk, RAM, Power Plan, Health Score, and top findings.",
+        "mimeType": "application/json",
+    },
+    {
+        "uri": "spidown://scan/hardware",
+        "name": "Deep Hardware, Power & Dual-GPU Telemetry",
+        "description": "S0/S3 sleep states, Battery mWh, hidden PowerSchemes indexes, GPU D0/D3 state, CPU & DIMMs.",
         "mimeType": "application/json",
     },
     {
@@ -134,12 +153,13 @@ def _summary_payload(scan_data):
     return {
         "meta": scan_data.get("meta", {}),
         "findings": scan_data.get("findings", []),
+        "hidden_insights": scan_data.get("hidden_insights", []),
         "totals": {
-            "reclaimable_disk_gb": round(sum(i.get("size", 0) for i in items), 2),
+            "reclaimable_disk_gb": round(sum(i.get("size", 0) for i in items if not i.get("locked") and i.get("tier") != "info"), 2),
             "reclaimable_ram_mb": sum(i.get("ram", 0) for i in items if not i.get("locked") and i.get("tier") != "info"),
             "counts_by_tab": {
                 t: len([i for i in items if i.get("tab") == t])
-                for t in ("junk", "ram", "svc", "apps")
+                for t in ("junk", "ram", "power", "svc", "apps")
             },
         },
     }
@@ -194,6 +214,24 @@ def _call_tool(name, args, get_scan_fn):
             return _text_result({"error": f"Item '{target_id}' not found in current scan."}, is_error=True)
         return _text_result(match)
 
+    if name == "spidown_get_hardware_power":
+        return _text_result({
+            "hardware": scan.get("meta", {}).get("hardware", {}),
+            "hidden_insights": scan.get("hidden_insights", []),
+            "power_items": [
+                {
+                    "id": i.get("id"),
+                    "group": i.get("g"),
+                    "name": i.get("name"),
+                    "tier": i.get("tier"),
+                    "locked": bool(i.get("locked")),
+                    "needs_admin": bool(i.get("needs_admin")),
+                    "note": i.get("note", ""),
+                }
+                for i in items if i.get("tab") == "power"
+            ],
+        })
+
     if name == "spidown_get_ram_trees":
         ram_items = sorted([i for i in items if i.get("ram")], key=lambda x: -x["ram"])
         return _text_result({
@@ -219,6 +257,11 @@ def _read_resource(uri, get_scan_fn):
     scan = get_scan_fn(force=False)
     if uri == "spidown://scan/summary":
         obj = _summary_payload(scan)
+    elif uri == "spidown://scan/hardware":
+        obj = {
+            "hardware": scan.get("meta", {}).get("hardware", {}),
+            "hidden_insights": scan.get("hidden_insights", []),
+        }
     elif uri == "spidown://scan/items":
         obj = scan.get("items", [])
     elif uri == "spidown://scan/findings":

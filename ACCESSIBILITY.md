@@ -12,7 +12,8 @@
 - **Color Never Stands Alone:** Safety tiers combine distinct dot colors with explicit readable text labels (`Safe`, `Caution`, `Protected`, `Read-Only`) and explicit lock/eye icons.
 - **Clean Screen Reader Semantics (Zero Emoji Clutter):** Navigation, status badges, and buttons use inline monochrome `<svg>` icons instead of status-glyph emojis, avoiding noisy or inconsistent assistive readout across screen readers.
 - **Keyboard Focus & Escape Handling:** Interactive controls expose `:focus-visible` focus rings (`2px` cobalt outline), and pressing `Esc` dismisses the Command Inspector drawer, Script Preview modal, and Apply Confirmation modal.
-- **Tabular Numeric Alignment:** Disk (`GB`), Memory (`MB`), and count columns use `font-variant-numeric: tabular-nums` so numbers stay aligned cleanly under zoom and magnification.
+- **Tab Alignment & Motion Safety:** Disk (`GB`), Memory (`MB`), and count columns use `font-variant-numeric: tabular-nums` so numbers stay aligned cleanly under zoom, and `@media (prefers-reduced-motion: reduce)` honors Windows reduced-motion settings automatically.
+- **Dialog & Live Announcements:** Modals and drawers expose `role="dialog"` + `aria-modal="true"`, and live selection counts and toast status notifications announce via `aria-live="polite"`.
 - **No Unsolicited Audio, Flashing, or CDN Blocks:** All styles and icons render offline cleanly without flashing transitions or external asset stalls.
 
 ---
@@ -31,9 +32,8 @@ The Spidown dashboard is built for and verified with:
 
 We actively track accessibility gaps so contributors know what still needs improvement:
 
-1. **Modal & Drawer Focus Trapping:** Opening `#drawer`, `#previewModal`, or `#applyModal` currently renders an elevated dialog, but keyboard `Tab` focus is not yet programmatically trapped inside the dialog or automatically restored to the triggering button on close *(tracked for `v0.2`)*.
-2. **ARIA Dialog & Live Region Markup:** Adding `role="dialog"`, `aria-modal="true"`, `aria-expanded` on expandable process-tree toggles, and `aria-live="polite"` announcements for dynamically updated Savings totals and toast notifications *(tracked for `v0.2`)*.
-3. **Reduced Motion Support:** Adding `@media (prefers-reduced-motion: reduce)` CSS overrides to disable fade/slide/shimmer animations automatically when Windows reduced-motion settings are enabled *(tracked for `v0.2`)*.
+1. **Modal & Drawer Focus Trapping:** Opening `#drawer`, `#previewModal`, `#insightsModal`, or `#applyModal` currently exposes dialog semantics and `Esc` dismissal, while full programmatic keyboard `Tab` focus trapping and automatic focus return are tracked for `v0.2`.
+2. **Expanded Tree & Custom Switch Semantics:** Adding `aria-expanded` on process-tree collapse buttons and ensuring screen reader virtual cursor parity across nested tree disclosures *(tracked for `v0.2`)*.
 
 ---
 

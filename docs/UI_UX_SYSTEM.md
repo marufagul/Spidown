@@ -61,9 +61,26 @@ Returns the live measured state of the Windows machine (types shown below; all v
       "cmd": "string",
       "rev": "string"
     }
+  ],
+  "hidden_insights": [
+    {
+      "id": "string",
+      "severity": "ok | warn | acc",
+      "badge": "string",
+      "title": "string",
+      "detail": "string",
+      "action_id": "string",
+      "goto_tab": "power"
+    }
   ]
 }
 ```
+
+### `GET /api/prefs` & `POST /api/prefs` (Requires `X-Spidown-Token` Header)
+Persists non-sensitive UI preferences (`hide_insights_modal`, `hide_mcp_ip`) inside `Spidown/logs/spidown_prefs.json` so choices survive ephemeral restarts across different ports.
+
+### `POST /api/action/open` (Requires `X-Spidown-Token` Header)
+Executes strictly allowlisted non-destructive local utilities (`graphics_settings`, `power_options`, `battery_report`, `sleep_study`).
 
 ### `POST /api/preview` (Requires `X-Spidown-Token` Header)
 Accepts selected `ids` and options (`gpo_lock`, `restore_point`, `recycle_bin`), validates against the allowlist, and returns the exact combined `apply_script`, `revert_script`, `needs_admin`, and `count` without modifying the system.
@@ -78,4 +95,4 @@ Streams execution progress (`step` 0–4) plus structured per-item outcome entri
 Returns the active local read-only MCP endpoint metadata (`url`, `endpoint`, `port`, `tools`) so the System Pulse card can display or mask the MCP IP cleanly.
 
 ### `POST /mcp` (Read-Only Model Context Protocol — Streamable HTTP JSON-RPC 2.0)
-Requires `Host` (`127.0.0.1` / `localhost`) and `MCP_TOKEN` (`Authorization: Bearer`, `X-Spidown-Token`, or `?token=`). Handles `initialize`, `notifications/initialized`, `ping`, `tools/list`, `tools/call` (`spidown_get_summary`, `spidown_list_items`, `spidown_inspect_item`, `spidown_get_ram_trees`, `spidown_trigger_rescan`), `resources/list`, and `resources/read` strictly read-only.
+Requires `Host` (`127.0.0.1` / `localhost`) and `MCP_TOKEN` (`Authorization: Bearer`, `X-Spidown-Token`, or `?token=`). Handles `initialize`, `notifications/initialized`, `ping`, `tools/list`, `tools/call` (`spidown_get_summary`, `spidown_get_hardware_power`, `spidown_list_items`, `spidown_inspect_item`, `spidown_get_ram_trees`, `spidown_trigger_rescan`), `resources/list` (including `spidown://scan/hardware`), and `resources/read` strictly read-only.

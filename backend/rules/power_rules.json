@@ -1,0 +1,73 @@
+{
+  "power_subgroups": {
+    "SUB_BUTTONS": "4f971e89-eebd-4455-a8de-9e59040e7347",
+    "LIDACTION": "5ca83367-6e45-459f-a27b-476b1d01c936",
+    "SUB_SLEEP": "238c9fa8-0aad-41ed-83f4-97be242c8f20",
+    "HIBERNATEIDLE": "9d7815a6-7ee4-497e-8888-515a05f02364",
+    "SUB_PCIEXPRESS": "501a4d13-42af-4429-9fd1-a8218c268e20",
+    "ASPM": "ee12f906-d277-404b-b6da-e5fa1a576df5",
+    "SUB_PROCESSOR": "54533251-82be-4824-96c1-47b60b740d00",
+    "PERFBOOSTMODE": "be337238-0d82-4146-a960-4f3749d470c7",
+    "SUB_USB": "2a737441-1930-4402-8d77-b2bebba308a3",
+    "USBSELECTIVESUSPEND": "48e6b7a6-50f5-4782-a5d4-53bb8f07e226"
+  },
+  "boost_labels": {
+    "0": "Disabled (Base clock only — coolest & quietest)",
+    "1": "Enabled",
+    "2": "Aggressive (Default Windows Turbo behavior)",
+    "3": "Efficient Enabled",
+    "4": "Efficient Aggressive",
+    "5": "Aggressive at Guaranteed",
+    "6": "Efficient Aggressive at Guaranteed"
+  },
+  "lid_labels": {
+    "0": "Do nothing",
+    "1": "Sleep",
+    "2": "Hibernate",
+    "3": "Shut down"
+  },
+  "aspm_labels": {
+    "0": "Off (No PCIe link savings)",
+    "1": "Moderate power savings",
+    "2": "Maximum power savings"
+  },
+  "alternative_browsers": [
+    {
+      "name": "Google Chrome",
+      "paths": [
+        "%ProgramFiles%\\Google\\Chrome\\Application\\chrome.exe",
+        "%ProgramFiles(x86)%\\Google\\Chrome\\Application\\chrome.exe",
+        "%LocalAppData%\\Google\\Chrome\\Application\\chrome.exe"
+      ]
+    },
+    {
+      "name": "Mozilla Firefox",
+      "paths": [
+        "%ProgramFiles%\\Mozilla Firefox\\firefox.exe",
+        "%ProgramFiles(x86)%\\Mozilla Firefox\\firefox.exe"
+      ]
+    },
+    {
+      "name": "Opera GX / Opera",
+      "paths": [
+        "%LocalAppData%\\Programs\\Opera GX\\opera.exe",
+        "%LocalAppData%\\Programs\\Opera\\opera.exe",
+        "%ProgramFiles%\\Opera\\opera.exe"
+      ]
+    },
+    {
+      "name": "Brave Browser",
+      "paths": [
+        "%ProgramFiles%\\BraveSoftware\\Brave-Browser\\Application\\brave.exe",
+        "%LocalAppData%\\BraveSoftware\\Brave-Browser\\Application\\brave.exe"
+      ]
+    },
+    {
+      "name": "Vivaldi",
+      "paths": [
+        "%LocalAppData%\\Vivaldi\\Application\\vivaldi.exe",
+        "%ProgramFiles%\\Vivaldi\\Application\\vivaldi.exe"
+      ]
+    }
+  ]
+}

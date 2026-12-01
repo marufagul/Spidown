@@ -22,10 +22,11 @@ if ROOT_DIR not in sys.path:
     sys.path.insert(0, ROOT_DIR)
 
 from backend.scanner import run_full_scan
-from backend.executor import ApplyManager, build_scripts
+from backend.executor import ApplyManager, LOGS_DIR, build_scripts
 from backend.mcp_server import MCP_PROTOCOL_VERSION, MCP_TOOLS, SERVER_INFO, handle_mcp_jsonrpc
 
 UI_PATH = os.path.join(ROOT_DIR, "ui", "index.html")
+PREFS_PATH = os.path.join(LOGS_DIR, "spidown_prefs.json")
 SESSION_TOKEN = secrets.token_urlsafe(32)
 MCP_TOKEN = secrets.token_urlsafe(24)
 MCP_SESSION_ID = secrets.token_hex(16)
@@ -33,7 +34,49 @@ SERVER_PORT = 0
 APPLY_MGR = ApplyManager()
 
 SCAN_LOCK = threading.Lock()
+PREFS_LOCK = threading.Lock()
 SCAN_CACHE = None
+
+
+def _load_prefs():
+    defaults = {"hide_insights_modal": False, "hide_mcp_ip": False, "dismissed_insight_ids": []}
+    with PREFS_LOCK:
+        if os.path.exists(PREFS_PATH):
+            try:
+                with open(PREFS_PATH, "r", encoding="utf-8") as f:
+                    raw = json.load(f)
+                if isinstance(raw, dict):
+                    defaults["hide_insights_modal"] = bool(raw.get("hide_insights_modal", False))
+                    defaults["hide_mcp_ip"] = bool(raw.get("hide_mcp_ip", False))
+                    ids = raw.get("dismissed_insight_ids")
+                    if isinstance(ids, list):
+                        defaults["dismissed_insight_ids"] = [str(x) for x in ids[:20]]
+            except Exception:
+                pass
+    return defaults
+
+
+def _save_prefs(updates):
+    with PREFS_LOCK:
+        cur = {"hide_insights_modal": False, "hide_mcp_ip": False, "dismissed_insight_ids": []}
+        if os.path.exists(PREFS_PATH):
+            try:
+                with open(PREFS_PATH, "r", encoding="utf-8") as f:
+                    raw = json.load(f)
+                if isinstance(raw, dict):
+                    cur.update(raw)
+            except Exception:
+                pass
+        if "hide_insights_modal" in updates:
+            cur["hide_insights_modal"] = bool(updates["hide_insights_modal"])
+        if "hide_mcp_ip" in updates:
+            cur["hide_mcp_ip"] = bool(updates["hide_mcp_ip"])
+        if "dismissed_insight_ids" in updates and isinstance(updates["dismissed_insight_ids"], list):
+            cur["dismissed_insight_ids"] = [str(x) for x in updates["dismissed_insight_ids"][:20]]
+        os.makedirs(LOGS_DIR, exist_ok=True)
+        with open(PREFS_PATH, "w", encoding="utf-8") as f:
+            json.dump(cur, f, indent=2)
+        return cur
 
 
 def get_scan(force=False):
@@ -49,6 +92,7 @@ def _safe_ui_payload(scan_data):
     return {
         "meta": scan_data["meta"],
         "findings": scan_data["findings"],
+        "hidden_insights": scan_data.get("hidden_insights", []),
         "items": scan_data["items"],
     }
 
@@ -162,6 +206,10 @@ class SpidownHandler(BaseHTTPRequestHandler):
             self._send_json(self._mcp_info())
             return
 
+        if path == "/api/prefs":
+            self._send_json(_load_prefs())
+            return
+
         if path == "/api/apply/status":
             self._send_json(APPLY_MGR.get_status())
             return
@@ -219,6 +267,45 @@ class SpidownHandler(BaseHTTPRequestHandler):
             self._send_json(_safe_ui_payload(data))
             return
 
+        if path == "/api/prefs":
+            self._send_json(_save_prefs(req))
+            return
+
+        if path == "/api/action/open":
+            act_name = req.get("action") or ""
+            creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+            if act_name == "graphics_settings":
+                subprocess.Popen(["cmd", "/c", "start", "", "ms-settings:display-advancedgraphics"], creationflags=creationflags)
+                self._send_json({"ok": True, "message": "Opened Windows Display Graphics preferences."})
+                return
+            if act_name == "power_options":
+                subprocess.Popen(["control.exe", "powercfg.cpl"], creationflags=creationflags)
+                self._send_json({"ok": True, "message": "Opened classic Windows Power Options."})
+                return
+            if act_name == "battery_report":
+                out_html = os.path.join(LOGS_DIR, "battery-report.html")
+                res = subprocess.run(["powercfg", "/batteryreport", "/output", out_html], capture_output=True, text=True, creationflags=creationflags, timeout=15)
+                if res.returncode == 0 and os.path.exists(out_html):
+                    os.startfile(out_html)
+                    self._send_json({"ok": True, "path": out_html, "message": "Generated & opened battery-report.html in Spidown\\logs\\."})
+                else:
+                    self._send_json({"ok": False, "message": res.stderr.strip() or "No battery report available on this machine."}, 400)
+                return
+            if act_name == "sleep_study":
+                out_html = os.path.join(LOGS_DIR, "sleepstudy-report.html")
+                res = subprocess.run(["powercfg", "/sleepstudy", "/output", out_html], capture_output=True, text=True, creationflags=creationflags, timeout=15)
+                if res.returncode == 0 and os.path.exists(out_html):
+                    os.startfile(out_html)
+                    self._send_json({"ok": True, "path": out_html, "message": "Generated & opened sleepstudy-report.html in Spidown\\logs\\."})
+                else:
+                    msg = (res.stdout or res.stderr or "").strip()
+                    if "0x422" in msg:
+                        msg = "Sleep Study requires Diagnostic Policy Service (DPS) running temporarily (error 0x422)."
+                    self._send_json({"ok": False, "message": msg or "Sleep Study unavailable on this system."}, 400)
+                return
+            self._send_json({"ok": False, "message": "Unknown action."}, 400)
+            return
+
         if path == "/api/preview":
             data = get_scan(force=False)
             ids = req.get("ids") or []
@@ -262,15 +349,29 @@ class SpidownHandler(BaseHTTPRequestHandler):
 
 
 def _find_app_browser():
-    candidates = [
-        r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
-        r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
-        r"C:\Program Files\Google\Chrome\Application\chrome.exe",
-        r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+    """Return an installed Chromium-based browser path for borderless --app launch."""
+    pf86 = os.environ.get("PROGRAMFILES(X86)", r"C:\Program Files (x86)")
+    pf = os.environ.get("PROGRAMFILES", r"C:\Program Files")
+    local = os.environ.get("LOCALAPPDATA", "")
+    rels = [
+        (pf86, r"Microsoft\Edge\Application\msedge.exe"),
+        (pf, r"Microsoft\Edge\Application\msedge.exe"),
+        (pf, r"Google\Chrome\Application\chrome.exe"),
+        (pf86, r"Google\Chrome\Application\chrome.exe"),
+        (local, r"Google\Chrome\Application\chrome.exe"),
+        (pf, r"BraveSoftware\Brave-Browser\Application\brave.exe"),
+        (pf86, r"BraveSoftware\Brave-Browser\Application\brave.exe"),
+        (local, r"BraveSoftware\Brave-Browser\Application\brave.exe"),
+        (local, r"Vivaldi\Application\vivaldi.exe"),
+        (pf, r"Vivaldi\Application\vivaldi.exe"),
+        (local, r"Programs\Opera GX\opera.exe"),
+        (local, r"Programs\Opera\opera.exe"),
     ]
-    for c in candidates:
-        if os.path.exists(c):
-            return c
+    for base, rel in rels:
+        if base:
+            exe = os.path.join(base, rel)
+            if os.path.exists(exe):
+                return exe
     return None
 
 

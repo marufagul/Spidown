@@ -86,6 +86,29 @@ button:focus-visible,input:focus-visible,a:focus-visible{
 ::-webkit-scrollbar{width:8px;height:8px}
 ::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:999px}
 ::-webkit-scrollbar-track{background:transparent}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important;transition:none !important}}
+
+.hw-strip{
+  display:flex;align-items:center;gap:10px 18px;flex-wrap:wrap;
+  background:var(--surface);border:1px solid var(--border);border-radius:10px;
+  padding:12px 14px;margin-bottom:14px;font-size:12px;color:var(--text-2);
+}
+.hw-kv{display:flex;align-items:center;gap:6px}
+.hw-kv span{color:var(--text-3)}
+.hw-kv b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+.hw-actions{
+  flex:1 0 100%;display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  border-top:1px solid var(--border);padding-top:10px;
+}
+
+.ins-list{display:flex;flex-direction:column;gap:9px;margin:12px 0 16px;max-height:52vh;overflow-y:auto}
+.ins-item{
+  background:var(--surface-sunken);border:1px solid var(--border);
+  border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:5px;
+}
+.ins-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.ins-top b{font-size:13px;color:var(--text)}
+.ins-item p{font-size:12px;color:var(--text-2);line-height:1.5}
 
 /* ================ SHELL LAYOUT ================ */
 .app{display:grid;grid-template-columns:236px 1fr;height:100vh}
@@ -542,6 +565,7 @@ section.tab.active{display:block;animation:fadeSlide .18s ease-out}
       <button class="active" data-tab="pulse"><i data-lucide="gauge"></i><span>System Pulse</span></button>
       <button data-tab="junk"><i data-lucide="trash-2"></i><span>Junk &amp; Leftovers</span><span class="badge" data-navbadge="junk"></span></button>
       <button data-tab="ram"><i data-lucide="cpu"></i><span>RAM &amp; Processes</span><span class="badge" data-navbadge="ram"></span></button>
+      <button data-tab="power"><i data-lucide="zap"></i><span>Power &amp; Hidden</span><span class="badge" data-navbadge="power"></span></button>
       <button data-tab="svc"><i data-lucide="sliders-horizontal"></i><span>Services &amp; Startup</span><span class="badge" data-navbadge="svc"></span></button>
       <button data-tab="apps"><i data-lucide="package"></i><span>Store Apps</span><span class="badge" data-navbadge="apps"></span></button>
     </nav>
@@ -567,6 +591,7 @@ section.tab.active{display:block;animation:fadeSlide .18s ease-out}
         <div class="h-sub" id="topSub">Measuring disk, process trees, services, startup entries, and Store packages on 127.0.0.1</div>
       </div>
       <div class="top-actions">
+        <button class="btn btn-ghost" id="insightsBtn" title="View Windows hidden power & GPU insights"><i data-lucide="zap"></i> Hidden Insights</button>
         <button class="btn btn-ghost" id="rescanBtn"><i data-lucide="refresh-cw"></i> Re-scan</button>
         <button class="btn btn-ghost" id="sourceBtn"><i data-lucide="code-2"></i> Source</button>
       </div>
@@ -586,7 +611,7 @@ section.tab.active{display:block;animation:fadeSlide .18s ease-out}
         <span class="flag-pill flag-uac" id="uacChip" style="display:none"><i data-lucide="shield"></i> Admin UAC</span>
       </div>
       <div class="bar-right">
-        <span class="stat-l num" id="selCount">0 selected</span>
+        <span class="stat-l num" id="selCount" aria-live="polite">0 selected</span>
         <button class="btn btn-ghost" id="resetBtn" disabled>Reset</button>
         <button class="btn btn-ghost" id="previewBtn" disabled><i data-lucide="file-code-2"></i> Preview Script</button>
         <button class="btn btn-primary" id="applyBtn" disabled><i data-lucide="play"></i> Apply</button>
@@ -619,7 +644,7 @@ section.tab.active{display:block;animation:fadeSlide .18s ease-out}
             <div>
               <div class="card-title">System Posture</div>
               <div class="big" id="hLabel" style="font-size:17px">Scanning…</div>
-              <div class="sub">Weighted by disk, RAM &amp; startup clutter</div>
+              <div class="sub" id="hwSub">Weighted by disk, RAM &amp; startup clutter</div>
             </div>
           </div>
 
@@ -631,16 +656,16 @@ section.tab.active{display:block;animation:fadeSlide .18s ease-out}
           </div>
 
           <div class="card">
-            <div class="card-head"><span class="card-title">Memory Pressure</span><i data-lucide="memory-stick" class="card-ic"></i></div>
+            <div class="card-head"><span class="card-title">Memory &amp; GPU Pipeline</span><i data-lucide="memory-stick" class="card-ic"></i></div>
             <div class="big"><span id="ramUsed">—</span> <small style="font-size:13px;color:var(--text-3);font-weight:500" id="ramTotalCap">/ — GB</small></div>
             <div class="bar"><i id="ramBar" style="width:0%"></i></div>
-            <div class="sub">Pagefile <span id="pfUsed" class="num">—</span> GB · Top: <span class="mono" id="topProc">—</span></div>
+            <div class="sub">Pagefile <span id="pfUsed" class="num">—</span> GB · <span id="gpuMini">Top: <span class="mono" id="topProc">—</span></span></div>
           </div>
 
           <div class="card">
-            <div class="card-head"><span class="card-title">Uptime &amp; Power Plan</span><i data-lucide="clock" class="card-ic"></i></div>
+            <div class="card-head"><span class="card-title">Power, Battery &amp; Sleep</span><i data-lucide="clock" class="card-ic"></i></div>
             <div class="big" id="uptimeBig">—</div>
-            <div class="sub">Plan: <b id="pwrPlan">—</b><br>Last boot: <span id="bootTime" class="num">—</span></div>
+            <div class="sub"><span id="pwrMetaLine">Plan: <b id="pwrPlan">—</b></span><br>Last boot: <span id="bootTime" class="num">—</span></div>
           </div>
         </div>
 
@@ -656,9 +681,9 @@ section.tab.active{display:block;animation:fadeSlide .18s ease-out}
             <div class="mcp-title">
               <i data-lucide="terminal" style="color:var(--accent)"></i>
               <span>AI Agent MCP Server</span>
-              <span class="tierb t-ok"><span class="dot"></span>Read-Only · 5 tools</span>
+              <span class="tierb t-ok"><span class="dot"></span>Read-Only · 6 tools</span>
             </div>
-            <div class="mcp-sub">Let an AI agent inspect these Disk, RAM &amp; startup findings safely via local MCP HTTP.</div>
+            <div class="mcp-sub">Let an AI agent inspect Disk, RAM, Power/GPU &amp; startup findings safely via local MCP HTTP.</div>
           </div>
           <div class="mcp-controls">
             <div class="mcp-addr" id="mcpAddr">Loading endpoint…</div>
@@ -705,7 +730,38 @@ section.tab.active{display:block;animation:fadeSlide .18s ease-out}
         <div id="ramList"></div>
       </section>
 
-      <!-- TAB 4: SERVICES -->
+      <!-- TAB 4: POWER & HIDDEN -->
+      <section class="tab" id="tab-power">
+        <div class="tab-head">
+          <h2><i data-lucide="zap"></i> Power, Dual-GPU &amp; Hidden Windows Settings</h2>
+          <p>Hardware-aware power diagnostics: Modern Standby (S0) lid/hibernate safety net, zero-wake dual-GPU switching (D3 0W idle), CPU boost controls, and hidden Windows utilities.</p>
+        </div>
+        <div class="hw-strip" id="hwStrip">
+          <div class="hw-kv"><span>Sleep</span><b id="hwSleep">—</b></div>
+          <div class="hw-kv"><span>Battery Lid</span><b id="hwLidDc">—</b></div>
+          <div class="hw-kv"><span>Battery Health</span><b id="hwBat">—</b></div>
+          <div class="hw-kv"><span>Discrete GPU</span><b id="hwGpu">—</b></div>
+          <div class="hw-actions">
+            <button class="tool-btn" data-openact="battery_report" title="Generate & open powercfg /batteryreport"><i data-lucide="file-code-2"></i> Battery Report</button>
+            <button class="tool-btn" data-openact="sleep_study" title="Generate powercfg /sleepstudy"><i data-lucide="activity"></i> Sleep Study</button>
+            <button class="tool-btn" data-openact="graphics_settings" title="Open Windows Display Graphics per-app overrides"><i data-lucide="cpu"></i> Graphics Prefs</button>
+            <button class="tool-btn" data-openact="power_options" title="Open classic Control Panel Power Options"><i data-lucide="sliders-horizontal"></i> Power Options</button>
+          </div>
+        </div>
+        <div class="tab-tools" id="powerTools">
+          <button class="chip active" data-chip="power" data-g="all">All</button>
+          <button class="chip" data-chip="power" data-g="standby">Standby &amp; Lid</button>
+          <button class="chip" data-chip="power" data-g="gpu">GPU &amp; Graphics</button>
+          <button class="chip" data-chip="power" data-g="scheme">CPU &amp; Plans</button>
+          <button class="chip" data-chip="power" data-g="hidden">Hidden Tools</button>
+          <button class="tool-btn safe" data-actsafe="power"><i data-lucide="check-check"></i> Select safe</button>
+          <button class="tool-btn" data-actclear="power">Clear tab</button>
+          <label class="search"><i data-lucide="search"></i><input placeholder="Filter power &amp; hidden…" id="q-power"></label>
+        </div>
+        <div id="powerList"></div>
+      </section>
+
+      <!-- TAB 5: SERVICES -->
       <section class="tab" id="tab-svc">
         <div class="tab-head">
           <h2><i data-lucide="sliders-horizontal"></i> Services, Startup &amp; Task Scheduler</h2>
@@ -756,7 +812,7 @@ section.tab.active{display:block;animation:fadeSlide .18s ease-out}
 
 <!-- ============ COMMAND INSPECTOR DRAWER ============ -->
 <div class="overlay" id="dwOverlay"></div>
-<div class="drawer" id="drawer">
+<div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dwTitle">
   <div class="dw-head">
     <div class="grow">
       <div style="margin-bottom:6px;display:flex;align-items:center;gap:8px">
@@ -780,7 +836,7 @@ section.tab.active{display:block;animation:fadeSlide .18s ease-out}
 </div>
 
 <!-- ============ FULL SCRIPT PREVIEW MODAL ============ -->
-<div class="modal" id="previewModal">
+<div class="modal" id="previewModal" role="dialog" aria-modal="true">
   <div class="modal-card wide">
     <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">
       <div>
@@ -801,8 +857,34 @@ section.tab.active{display:block;animation:fadeSlide .18s ease-out}
   </div>
 </div>
 
+<!-- ============ HIDDEN WINDOWS INSIGHTS STARTUP MODAL ============ -->
+<div class="modal" id="insightsModal" role="dialog" aria-modal="true" aria-labelledby="insTitle">
+  <div class="modal-card wide">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">
+      <div>
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+          <h3 id="insTitle" style="margin-bottom:0">Hidden Windows Hardware &amp; Power Insights</h3>
+          <span class="tierb t-info" id="insBadge">Hardware Scan</span>
+        </div>
+        <div class="m-sub" id="insSub" style="margin-bottom:0">
+          Windows hides critical Modern Standby (S0), Hibernate lid-close, Dual-GPU routing, and CPU boost controls. Spidown detected these live states on this machine:
+        </div>
+      </div>
+      <button class="iconbtn" id="insCloseTop" aria-label="Close insights"><i data-lucide="x"></i></button>
+    </div>
+    <div class="ins-list" id="insList"></div>
+    <div class="m-foot" style="justify-content:space-between;flex-wrap:wrap">
+      <button class="btn btn-ghost" id="insNeverBtn">Don't show again</button>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-ghost" id="insLaterBtn">Close for now</button>
+        <button class="btn btn-primary" id="insGoPower"><i data-lucide="zap"></i> Open Power &amp; Hidden</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- ============ APPLY MODAL ============ -->
-<div class="modal" id="applyModal">
+<div class="modal" id="applyModal" role="dialog" aria-modal="true">
   <div class="modal-card">
     <div id="mStep1">
       <h3>Confirm changes</h3>
@@ -856,7 +938,7 @@ section.tab.active{display:block;animation:fadeSlide .18s ease-out}
   </div>
 </div>
 
-<div class="toasts" id="toasts"></div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
 
 <script>
 /* =====================================================================
@@ -897,6 +979,7 @@ const ICONS={
   'check':'<path d="M20 6 9 17l-5-5"/>',
   'rotate-ccw':'<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
   'download':'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>',
+  'zap':'<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
   'info':'<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>'
 };
 function icons(){
@@ -931,9 +1014,10 @@ const T={
 let ITEMS=[];
 let META=null;
 let MCP_INFO=null;
+let HIDDEN_INSIGHTS=[];
 let INITIAL_GPO=false;
 let LAST_PREVIEW={apply_script:'',revert_script:'',active:'apply'};
-const S={tab:'pulse',junk:{g:'all',q:''},svc:{g:'all',q:''},apps:{g:'all'},drawer:null};
+const S={tab:'pulse',junk:{g:'all',q:''},power:{g:'all',q:''},svc:{g:'all',q:''},apps:{g:'all'},drawer:null};
 const byId=id=>ITEMS.find(i=>i.id===id);
 
 function renderMcpCard(){
@@ -973,12 +1057,19 @@ function tierBadge(t){
   return `<span class="tierb ${c}"><span class="dot"></span>${l}</span>`;
 }
 
-function hydrateMeta(m, findings){
+function hydrateMeta(m, findings, insights){
   META=m;
+  HIDDEN_INSIGHTS=insights||[];
+  const hw=m.hardware||{};
+  const slp=hw.sleep||{};
+  const bat=hw.battery||null;
+  const gpus=hw.gpus||[];
+  const dgpu=gpus.find(g=>g.role==='discrete');
+
   $('#topHost').textContent=`${m.os} · ${m.hostname}`;
-  $('#topSub').textContent=`Build ${m.build} · Localhost 127.0.0.1 · Every command is auditable before execution`;
+  $('#topSub').textContent=`Build ${m.build} · ${hw.form_factor||'Windows PC'} · Every command auditable on 127.0.0.1`;
   $('#sideScan').textContent=`${m.counts.processes} processes · ${m.counts.tasks} active tasks · ${m.counts.appx} Appx`;
-  $('#diskTitle').textContent=`C: Drive · ${m.disk.media}`;
+  $('#diskTitle').textContent=`C: Drive · ${m.disk.media}${hw.storage_trim_enabled?' · TRIM On':''}`;
   $('#diskFree').textContent=m.disk.free_gb.toFixed(1);
   $('#diskBar').style.width=m.disk.pct+'%';
   $('#diskUsageTxt').textContent=`${m.disk.used_gb} / ${m.disk.total_gb} GB used`;
@@ -986,10 +1077,28 @@ function hydrateMeta(m, findings){
   $('#ramTotalCap').textContent=`/ ${m.ram.total_gb.toFixed(1)} GB`;
   $('#ramBar').style.width=m.ram.pct+'%';
   $('#pfUsed').textContent=m.ram.pagefile_gb.toFixed(2);
-  $('#topProc').textContent=m.ram.top_consumer;
+  if(dgpu){
+    $('#gpuMini').innerHTML=`GPU: <span class="mono">${esc(dgpu.name.replace('NVIDIA GeForce ',''))} · ${esc(dgpu.d_state_label)}</span>`;
+  }else{
+    $('#gpuMini').innerHTML=`Top: <span class="mono" id="topProc">${esc(m.ram.top_consumer)}</span>`;
+  }
+  const cpuShort=((hw.cpu&&hw.cpu.name)||'').replace(/\(R\)|\(TM\)|CPU @.*$/g,'').trim();
+  const dimmTxt=(hw.memory&&hw.memory.summary)||'Memory topology scanned';
+  $('#hwSub').textContent=cpuShort?`${cpuShort} · ${dimmTxt}`:'Weighted by disk, RAM & startup clutter';
+
   $('#uptimeBig').textContent=m.uptime;
-  $('#pwrPlan').textContent=m.power_plan;
+  const batTxt=(bat&&bat.health_pct)?` · Bat ${bat.health_pct}%`:'';
+  $('#pwrMetaLine').innerHTML=`Plan: <b>${esc(m.power_plan)}</b> · ${esc(slp.mode||'Sleep')}${esc(batTxt)}`;
   $('#bootTime').textContent=m.boot_time;
+
+  // Hydrate Power & Hidden tab strip
+  const pIdx=hw.power_indexes||{};
+  const lidMap={'0':'Do nothing','1':'Sleep','2':'Hibernate','3':'Shut down'};
+  $('#hwSleep').textContent=slp.mode||'Unknown';
+  $('#hwLidDc').textContent=hw.is_laptop?(lidMap[String(pIdx.lid_dc)]||'Sleep'):'N/A (Desktop)';
+  $('#hwBat').textContent=bat&&bat.health_pct?`${bat.health_pct}% (${bat.full_mwh}/${bat.design_mwh} mWh)`:'Desktop / AC';
+  $('#hwGpu').textContent=dgpu?`${dgpu.name} · ${dgpu.d_state_label}`:(gpus[0]?gpus[0].name:'Single GPU');
+
   INITIAL_GPO=!!m.gpo_locked;
   $('#gpoChk').checked=INITIAL_GPO;
   setHealth(m.health_score);
@@ -1081,37 +1190,50 @@ function renderRam(){
   $('#ramList').innerHTML=html||`<div class="empty-state"><i data-lucide="check-circle-2"></i><span>No heavy background RAM hogs detected.</span></div>`;
 }
 
+function renderSwitchGroupList(tabName, f, order, gMap, emptyMsg, selTarget){
+  let list=ITEMS.filter(i=>i.tab===tabName);
+  if(f.g!=='all')list=list.filter(i=>i.g===f.g);
+  if(f.q)list=list.filter(i=>(i.name+' '+(i.note||'')+' '+(i.what||'')).toLowerCase().includes(f.q));
+  $(selTarget).innerHTML=order.map(gk=>{
+    const rows=list.filter(i=>i.g===gk);
+    if(!rows.length)return '';
+    return `<div class="group"><div class="group-h"><b>${gMap[gk]}</b><span>${rows.length}</span></div>
+    ${rows.map(i=>`
+      <div class="row ${i.sel?'on':''} ${i.locked?(i.tier==='info'?'readonly-row':'locked'):''}" data-id="${esc(i.id)}">
+        ${i.locked
+          ?`<i data-lucide="${i.tier==='info'?'eye':'lock'}" style="color:var(--${i.tier==='info'?'info':'bad'});flex:none"></i>`
+          :`<label class="sw"><input type="checkbox" data-sel="${esc(i.id)}" ${i.sel?'checked':''}><span class="track"></span></label>`}
+        <div class="grow">
+          <div class="rname">${esc(i.name)} <span class="typechip">${esc(i.type)}</span>${i.needs_admin?'<span class="uac-tag">UAC</span>':''} ${tierBadge(i.tier)}</div>
+          <div class="rnote">${esc(i.note||i.what)}</div>
+        </div>
+        ${i.size?`<div class="rsize" style="color:var(--warn)">${i.size.toFixed(1)} GB</div>`:''}
+        <button class="iconbtn" data-info="${esc(i.id)}" title="Inspect command"><i data-lucide="terminal"></i></button>
+      </div>`).join('')}</div>`;
+  }).join('')||`<div class="empty-state"><i data-lucide="check-circle-2"></i><span>${emptyMsg}</span></div>`;
+}
+
+const PNAME={
+  standby:'Modern Standby (S0), Lid Close & Hibernation Shield',
+  gpu:'Dual-GPU Power Routing & Hardware D-State Telemetry',
+  scheme:'CPU Boost Mode (PERFBOOSTMODE) & Power Plans',
+  hidden:'Hidden Windows Tools, Storage Sense & Edge Purge Guard',
+};
+function renderPower(){
+  renderSwitchGroupList('power',S.power,['standby','gpu','scheme','hidden'],PNAME,'No power or hidden settings matched.','#powerList');
+}
+
 const GNAME={
   telemetry:'Telemetry & Diagnostics',
   search:'Search & Indexing',
   xbox:'Xbox & Game Recording',
   upd:'Background App Updaters',
   startup:'Logon Startup Keys (Run)',
-  disk:'System, UI & Power Tuning',
+  disk:'System & UI Responsiveness',
   prot:'Protected OS Allowlist (Never Touched)',
 };
 function renderSvc(){
-  const f=S.svc;
-  let list=ITEMS.filter(i=>i.tab==='svc');
-  if(f.g!=='all')list=list.filter(i=>i.g===f.g);
-  if(f.q)list=list.filter(i=>(i.name+' '+(i.note||'')).toLowerCase().includes(f.q));
-  $('#svcList').innerHTML=['telemetry','search','xbox','upd','startup','disk','prot'].map(gk=>{
-    const rows=list.filter(i=>i.g===gk);
-    if(!rows.length)return '';
-    return `<div class="group"><div class="group-h"><b>${GNAME[gk]}</b><span>${rows.length}</span></div>
-    ${rows.map(i=>`
-      <div class="row ${i.sel?'on':''} ${i.locked?'locked':''}" data-id="${esc(i.id)}">
-        ${i.locked
-          ?`<i data-lucide="lock" style="color:var(--bad);flex:none"></i>`
-          :`<label class="sw"><input type="checkbox" data-sel="${esc(i.id)}" ${i.sel?'checked':''}><span class="track"></span></label>`}
-        <div class="grow">
-          <div class="rname">${esc(i.name)} <span class="typechip">${esc(i.type)}</span>${i.needs_admin?'<span class="uac-tag">UAC</span>':''} ${tierBadge(i.tier)}</div>
-          <div class="rnote">${esc(i.note||i.what)}</div>
-        </div>
-        ${i.size?`<div class="rsize" style="color:var(--warn)">+${i.size.toFixed(1)} GB</div>`:''}
-        <button class="iconbtn" data-info="${esc(i.id)}" title="Inspect command"><i data-lucide="terminal"></i></button>
-      </div>`).join('')}</div>`;
-  }).join('')||`<div class="empty-state"><i data-lucide="check-circle-2"></i><span>No services, tasks, or startup entries matched.</span></div>`;
+  renderSwitchGroupList('svc',S.svc,['telemetry','search','xbox','upd','startup','disk','prot'],GNAME,'No services, tasks, or startup entries matched.','#svcList');
 }
 
 function renderApps(){
@@ -1133,7 +1255,7 @@ function renderApps(){
   $('#c-apps-all').textContent=`(${appItems.length})`;
 }
 
-function renderAll(){renderJunk();renderRam();renderSvc();renderApps();icons()}
+function renderAll(){renderJunk();renderRam();renderPower();renderSvc();renderApps();icons()}
 
 function recalc(){
   const sel=ITEMS.filter(i=>i.sel&&!i.locked&&i.tier!=='info');
@@ -1141,7 +1263,7 @@ function recalc(){
   const totalSel=sel.length+(gpoChanged?1:0);
   const disk=sel.reduce((a,b)=>a+(b.size||0),0);
   const ram=sel.reduce((a,b)=>a+(b.ram||0),0);
-  const tasks=sel.filter(i=>i.tab==='svc').length;
+  const tasks=sel.filter(i=>i.tab==='svc'||i.tab==='power').length;
   const warn=sel.filter(i=>i.tier==='warn').length;
   const needsAdmin=sel.some(i=>i.needs_admin)||gpoChanged;
 
@@ -1159,11 +1281,11 @@ function recalc(){
   $('#warnTxt').textContent=`${warn} caution`;
   $('#uacChip').style.display=(totalSel&&needsAdmin)?'inline-flex':'none';
 
-  ['junk','ram','svc','apps'].forEach(t=>{
+  ['junk','ram','power','svc','apps'].forEach(t=>{
     const n=ITEMS.filter(i=>i.tab===t&&i.sel&&!i.locked&&i.tier!=='info').length;
     $(`[data-navbadge="${t}"]`).textContent=n||'';
   });
-  const maxDisk=ITEMS.reduce((a,b)=>a+(b.size||0),0);
+  const maxDisk=ITEMS.filter(i=>!i.locked&&i.tier!=='info').reduce((a,b)=>a+(b.size||0),0);
   $('#diskHint').textContent=`${fmtDisk(disk)} selected · ${fmtDisk(maxDisk)} reclaimable`;
   icons();
 }
@@ -1342,6 +1464,32 @@ function toast(msg){
   setTimeout(()=>{t.style.opacity='0';t.style.transition='.25s ease';setTimeout(()=>t.remove(),250)},3400);
 }
 
+function openInsightsModal(){
+  const hw=(META&&META.hardware)||{};
+  const dgpu=(hw.gpus||[]).find(g=>g.role==='discrete');
+  const parts=[hw.form_factor,hw.sleep&&hw.sleep.mode];
+  if(dgpu)parts.push(`dGPU: ${dgpu.d_state_label}`);
+  $('#insBadge').textContent=parts.filter(Boolean).join(' · ')||'Hardware Scan';
+
+  $('#insList').innerHTML=HIDDEN_INSIGHTS.map(ins=>{
+    const cls=ins.severity==='warn'?'t-warn':ins.severity==='ok'?'t-ok':'t-info';
+    const actBtn=ins.action_id&&byId(ins.action_id)&&!byId(ins.action_id).locked
+      ?`<button class="tool-btn safe" data-insact="${esc(ins.action_id)}">Select &amp; review</button>`:'';
+    return `<div class="ins-item">
+      <div class="ins-top">
+        <b>${esc(ins.title)}</b>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="tierb ${cls}"><span class="dot"></span>${esc(ins.badge)}</span>
+          ${actBtn}
+        </div>
+      </div>
+      <p>${esc(ins.detail)}</p>
+    </div>`;
+  }).join('')||`<div class="empty-state"><i data-lucide="check-circle-2"></i><span>No hidden hardware alerts detected.</span></div>`;
+  $('#insightsModal').classList.add('show');
+  icons();
+}
+
 async function loadInitialScan(){
   if(!window.__SPIDOWN_TOKEN__){
     $('#scanErr').style.display='flex';
@@ -1351,17 +1499,23 @@ async function loadInitialScan(){
   }
   try{
     $('#scanErr').style.display='none';
-    const [data, mcp]=await Promise.all([
+    const [data, mcp, prefs]=await Promise.all([
       apiGet('/api/scan'),
       apiGet('/api/mcp/info').catch(()=>null),
+      apiGet('/api/prefs').catch(()=>({})),
     ]);
     ITEMS=data.items||[];
     MCP_INFO=mcp;
-    $('#mcpHideChk').checked=localStorage.getItem('spidown_hide_mcp')==='1';
+    const hideMcp=Boolean((prefs&&prefs.hide_mcp_ip)||localStorage.getItem('spidown_hide_mcp')==='1');
+    const hideIns=Boolean((prefs&&prefs.hide_insights_modal)||localStorage.getItem('spidown_hide_insights')==='1');
+    $('#mcpHideChk').checked=hideMcp;
     renderMcpCard();
-    hydrateMeta(data.meta,data.findings);
+    hydrateMeta(data.meta,data.findings,data.hidden_insights);
     renderAll();recalc();
     $('#scanTime').textContent='just now';
+    if(!hideIns&&HIDDEN_INSIGHTS.length>0){
+      openInsightsModal();
+    }
   }catch(e){
     $('#scanErr').style.display='flex';
     $('#scanErrTxt').textContent='Failed to load system scan: '+e.message;
@@ -1374,7 +1528,7 @@ async function rescanSystem(showToast=true){
     $('#scanErr').style.display='none';
     const data=await apiPost('/api/rescan',{});
     ITEMS=data.items||[];
-    hydrateMeta(data.meta,data.findings);
+    hydrateMeta(data.meta,data.findings,data.hidden_insights);
     renderAll();recalc();
     $('#scanTime').textContent='just now';
     if(showToast)toast('System scan updated');
@@ -1412,8 +1566,23 @@ document.body.addEventListener('click',e=>{
   if(chip){
     const t=chip.dataset.chip;S[t].g=chip.dataset.g;
     chip.parentElement.querySelectorAll('.chip').forEach(c=>c.classList.toggle('active',c===chip));
-    t==='junk'?renderJunk():t==='svc'?renderSvc():renderApps();
+    t==='junk'?renderJunk():t==='power'?renderPower():t==='svc'?renderSvc():renderApps();
     icons();return;
+  }
+  const openAct=e.target.closest('[data-openact]');
+  if(openAct){
+    apiPost('/api/action/open',{action:openAct.dataset.openact})
+      .then(r=>toast(r.message||'Done'))
+      .catch(err=>toast(err.message));
+    return;
+  }
+  const insAct=e.target.closest('[data-insact]');
+  if(insAct){
+    const item=byId(insAct.dataset.insact);
+    if(item&&!item.locked){item.sel=true;renderAll();recalc();}
+    $('#insightsModal').classList.remove('show');
+    $('#nav [data-tab="power"]').click();
+    return;
   }
   const safe=e.target.closest('[data-actsafe]');
   if(safe){
@@ -1441,7 +1610,18 @@ document.body.addEventListener('click',e=>{
 });
 
 $('#q-junk').addEventListener('input',e=>{S.junk.q=e.target.value.toLowerCase();renderJunk();icons()});
+$('#q-power').addEventListener('input',e=>{S.power.q=e.target.value.toLowerCase();renderPower();icons()});
 $('#q-svc').addEventListener('input',e=>{S.svc.q=e.target.value.toLowerCase();renderSvc();icons()});
+$('#insightsBtn').addEventListener('click',openInsightsModal);
+$('#insCloseTop').addEventListener('click',()=>$('#insightsModal').classList.remove('show'));
+$('#insLaterBtn').addEventListener('click',()=>$('#insightsModal').classList.remove('show'));
+$('#insGoPower').addEventListener('click',()=>{$('#insightsModal').classList.remove('show');$('#nav [data-tab="power"]').click()});
+$('#insNeverBtn').addEventListener('click',()=>{
+  localStorage.setItem('spidown_hide_insights','1');
+  apiPost('/api/prefs',{hide_insights_modal:true}).catch(()=>{});
+  $('#insightsModal').classList.remove('show');
+  toast('Startup insights muted — click Hidden Insights in top bar anytime');
+});
 $('#resetBtn').addEventListener('click',()=>{ITEMS.forEach(i=>i.sel=false);$('#gpoChk').checked=INITIAL_GPO;renderAll();recalc()});
 $('#rescanBtn').addEventListener('click',()=>rescanSystem(true));
 $('#retryScanBtn').addEventListener('click',loadInitialScan);
@@ -1469,7 +1649,9 @@ $('#dwCopy').addEventListener('click',()=>{
 });
 $('#gpoChk').addEventListener('change',()=>recalc());
 $('#mcpHideChk').addEventListener('change',e=>{
-  localStorage.setItem('spidown_hide_mcp',e.target.checked?'1':'0');
+  const v=e.target.checked;
+  localStorage.setItem('spidown_hide_mcp',v?'1':'0');
+  apiPost('/api/prefs',{hide_mcp_ip:v}).catch(()=>{});
   renderMcpCard();
 });
 $('#mcpCopyUrl').addEventListener('click',()=>{
@@ -1486,6 +1668,7 @@ document.addEventListener('keydown',e=>{
     closeDrawer();
     $('#applyModal').classList.remove('show');
     $('#previewModal').classList.remove('show');
+    $('#insightsModal').classList.remove('show');
   }
 });
 $('#themeBtn').addEventListener('click',()=>{

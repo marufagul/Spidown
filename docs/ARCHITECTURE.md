@@ -24,6 +24,7 @@ This document covers **how Spidown works under the hood** — why it avoids comp
 |   [Collector C] Orphan Hunter   -> ProgramFiles/AppData vs Uninstall/Appx/Services|
 |   [Collector D] Cache Measurer  -> Browser profiles, Dev caches, System caches    |
 |   [Collector E] Svc/Task/Appx   -> Services, StartupApproved, Tasks, Store apps   |
+|   [Collector F] Hardware & GPU  -> Battery XML, powercfg S0/S3, GPU D-states       |
 |   - Returns live in-memory payload over GET /api/scan (stripping action_map)      |
 +-----------------------------------------+-----------------------------------------+
                                           |
@@ -122,13 +123,15 @@ Spidown/
 ├── Spidown.ps1                     # PowerShell launcher fallback
 ├── backend/
 │   ├── server.py                   # Ephemeral 127.0.0.1 HTTP bridge, CSRF gates & /mcp router
-│   ├── mcp_server.py               # Read-only MCP Streamable HTTP JSON-RPC 2.0 handler
-│   ├── scanner.py                  # Unprivileged Windows collectors & rule correlation
+│   ├── mcp_server.py               # Read-only MCP Streamable HTTP JSON-RPC 2.0 (6 tools)
+│   ├── power_hardware.py           # Battery XML, S0/S3 powercfg, hidden indexes, GPU & Edge guard
+│   ├── scanner.py                  # Parallel Windows collectors & rule correlation
 │   ├── executor.py                 # Shared script builder, allowlist guard & rollback engine
 │   └── rules/
 │       ├── junk_rules.json         # Browser, dev, system cache & vendor protection rules
 │       ├── process_rules.json      # Parent -> Child RAM bloat rules
-│       ├── service_rules.json      # Services, tasks, registry/power tweaks & protected list
+│       ├── service_rules.json      # Services, tasks, registry/UI tweaks & protected allowlist
+│       ├── power_rules.json          # Power subgroup GUID mappings & alt browser detector rules
 │       └── appx_rules.json         # Consumer Store package metadata & WinGet restore IDs
 ├── ui/
 │   └── index.html                  # Offline-capable single-page dashboard
