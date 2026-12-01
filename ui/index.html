@@ -5,57 +5,57 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Spidown — Diagnostic-First Windows System Console</title>
 <style>
-/* ================ DESIGN TOKENS (1 NEUTRAL RAMP + 1 COBALT ACCENT) ================ */
+/* ================ DESIGN TOKENS (GRAPHITE INSTRUMENTATION + SIGNAL AZURE) ================ */
 :root[data-theme="dark"]{
-  --bg:#0c1016;
-  --surface:#131922;
-  --surface-hover:#19212d;
-  --surface-sunken:#090c11;
-  --border:#232d3b;
-  --border-strong:#334155;
-  --text:#edf2f7;
-  --text-2:#9fb0c4;
-  --text-3:#687a90;
-  --accent:#3b82f6;
-  --accent-strong:#2563eb;
-  --accent-soft:rgba(59,130,246,.13);
-  --accent-border:rgba(59,130,246,.38);
-  --ok:#22c55e;
-  --warn:#f59e0b;
-  --bad:#ef4444;
-  --info:#94a3b8;
-  --ok-bg:rgba(34,197,94,.12);
-  --warn-bg:rgba(245,158,11,.13);
-  --bad-bg:rgba(239,68,68,.12);
-  --info-bg:rgba(148,163,184,.12);
-  --scrim:rgba(5,8,13,.68);
-  --code-bg:#0a0e14;
+  --bg:#090b0e;
+  --surface:#11151b;
+  --surface-hover:#171d26;
+  --surface-sunken:#0c0f14;
+  --border:#1f2732;
+  --border-strong:#2f3948;
+  --text:#f1f5f9;
+  --text-2:#9ca9ba;
+  --text-3:#68778c;
+  --accent:#3b89ff;
+  --accent-strong:#1d6de8;
+  --accent-soft:rgba(59,137,255,.11);
+  --accent-border:rgba(59,137,255,.42);
+  --ok:#24c878;
+  --warn:#f0a32a;
+  --bad:#ef5350;
+  --info:#8c9bb0;
+  --ok-bg:rgba(36,200,120,.11);
+  --warn-bg:rgba(240,163,42,.12);
+  --bad-bg:rgba(239,83,80,.12);
+  --info-bg:rgba(140,155,176,.11);
+  --scrim:rgba(4,6,10,.72);
+  --code-bg:#0a0d12;
   --code-fg:#bfdbfe;
   --code-ok:#86efac;
   --mono:'Cascadia Mono','Cascadia Code',Consolas,monospace;
 }
 :root[data-theme="light"]{
-  --bg:#f4f6f9;
+  --bg:#f5f7fa;
   --surface:#ffffff;
   --surface-hover:#f8fafc;
-  --surface-sunken:#eef2f7;
-  --border:#dce3ec;
-  --border-strong:#bcc8d8;
+  --surface-sunken:#eef1f6;
+  --border:#d8e0ea;
+  --border-strong:#b6c2d3;
   --text:#0f172a;
   --text-2:#475569;
   --text-3:#64748b;
-  --accent:#2563eb;
-  --accent-strong:#1d4ed8;
-  --accent-soft:rgba(37,99,235,.09);
-  --accent-border:rgba(37,99,235,.30);
-  --ok:#16a34a;
-  --warn:#d97706;
+  --accent:#1d4ed8;
+  --accent-strong:#1e40af;
+  --accent-soft:rgba(29,78,216,.08);
+  --accent-border:rgba(29,78,216,.30);
+  --ok:#15803d;
+  --warn:#b45309;
   --bad:#dc2626;
   --info:#475569;
-  --ok-bg:rgba(22,163,74,.10);
-  --warn-bg:rgba(217,119,6,.12);
-  --bad-bg:rgba(220,38,38,.10);
-  --info-bg:rgba(71,85,105,.10);
+  --ok-bg:rgba(21,128,61,.09);
+  --warn-bg:rgba(180,83,9,.11);
+  --bad-bg:rgba(220,38,38,.09);
+  --info-bg:rgba(71,85,105,.09);
   --scrim:rgba(15,23,42,.45);
   --code-bg:#0f172a;
   --code-fg:#bfdbfe;
@@ -66,7 +66,7 @@
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{height:100%}
 body{
-  font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;
+  font-family:'Segoe UI Variable Display','Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;
   font-size:14px;
   line-height:1.45;
   color:var(--text);
@@ -89,17 +89,27 @@ button:focus-visible,input:focus-visible,a:focus-visible{
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important;transition:none !important}}
 
 .hw-strip{
-  display:flex;align-items:center;gap:10px 18px;flex-wrap:wrap;
   background:var(--surface);border:1px solid var(--border);border-radius:10px;
-  padding:12px 14px;margin-bottom:14px;font-size:12px;color:var(--text-2);
+  margin-bottom:14px;overflow:hidden;
 }
-.hw-kv{display:flex;align-items:center;gap:6px}
-.hw-kv span{color:var(--text-3)}
-.hw-kv b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+.hw-cells{
+  display:grid;grid-template-columns:1fr .82fr 1.28fr 1.35fr;
+}
+.hw-kv{
+  display:flex;flex-direction:column;gap:3px;
+  padding:12px 16px;border-right:1px solid var(--border);min-width:0;
+}
+.hw-kv:last-child{border-right:none}
+.hw-kv span{font-size:11px;font-weight:500;color:var(--text-3)}
+.hw-kv b{
+  font-size:13px;color:var(--text);font-weight:650;
+  font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
 .hw-actions{
-  flex:1 0 100%;display:flex;align-items:center;gap:8px;flex-wrap:wrap;
-  border-top:1px solid var(--border);padding-top:10px;
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  background:var(--surface-sunken);border-top:1px solid var(--border);padding:9px 14px;
 }
+.hw-act-lbl{font-size:11.5px;font-weight:600;color:var(--text-3);margin-right:4px}
 
 .ins-list{display:flex;flex-direction:column;gap:9px;margin:12px 0 16px;max-height:52vh;overflow-y:auto}
 .ins-item{
@@ -142,6 +152,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{
 .nav button.active{
   background:var(--accent-soft);
   border-color:var(--accent-border);
+  box-shadow:inset 2.5px 0 0 var(--accent);
   color:var(--accent);font-weight:600;
 }
 .nav .badge{
@@ -174,17 +185,19 @@ button:focus-visible,input:focus-visible,a:focus-visible{
 /* Main Workspace */
 .main{display:flex;flex-direction:column;overflow:hidden;min-width:0}
 .topbar{
-  padding:14px 24px 12px;
+  padding:15px 24px 13px;
   display:flex;align-items:center;justify-content:space-between;gap:16px;
   border-bottom:1px solid var(--border);background:var(--bg);
 }
 .top-id{min-width:0}
-.h-title{font-size:17px;font-weight:650;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.h-sub{color:var(--text-3);font-size:12px;margin-top:2px}
+.h-title{font-size:19px;font-weight:700;letter-spacing:-.02em;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.h-sub{color:var(--text-3);font-size:12px;margin-top:4px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.meta-item{display:inline-flex;align-items:center;gap:5px}
+.meta-sep{width:1px;height:11px;background:var(--border-strong);display:inline-block}
 .ro-pill{
   display:inline-flex;align-items:center;gap:5px;
-  font-size:11px;font-weight:600;color:var(--ok);
-  background:var(--ok-bg);padding:2px 8px;border-radius:999px;
+  font-size:11px;font-weight:600;color:var(--ok);letter-spacing:0;
+  background:var(--ok-bg);border:1px solid rgba(36,200,120,.28);padding:2px 8px;border-radius:4px;
 }
 .top-actions{display:flex;gap:8px;align-items:center;flex:none}
 .btn{
@@ -219,7 +232,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{
 .bar-flags{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .flag-pill{
   display:inline-flex;align-items:center;gap:5px;
-  font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:999px;
+  font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:4px;
 }
 .flag-warn{background:var(--warn-bg);color:var(--warn)}
 .flag-uac{background:var(--accent-soft);color:var(--accent)}
@@ -267,36 +280,48 @@ section.tab.active{display:block;animation:fadeSlide .18s ease-out}
 .tool-btn.safe{color:var(--ok);border-color:rgba(34,197,94,.28);background:var(--ok-bg)}
 .tool-btn.safe:hover{border-color:var(--ok)}
 
-/* ================ PULSE OVERVIEW ================ */
-.pulse-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+/* ================ PULSE OVERVIEW (ARCHITECTURAL TELEMETRY BAND) ================ */
+.pulse-grid{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;
+  background:var(--surface);border:1px solid var(--border);border-radius:10px;
+  overflow:hidden;margin-bottom:16px;
+}
 .card{
   background:var(--surface);border:1px solid var(--border);
   border-radius:10px;padding:16px;display:flex;flex-direction:column;min-width:0;
 }
+.pulse-grid > .card{
+  border:none;border-radius:0;border-right:1px solid var(--border);padding:18px 20px;
+}
+.pulse-grid > .card:last-child{border-right:none}
 .card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 .card-title{font-size:12px;font-weight:600;color:var(--text-3)}
 .card-ic{color:var(--accent);width:16px;height:16px}
-.card .big{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2}
-.card .sub{font-size:12px;color:var(--text-2);margin-top:6px;line-height:1.45}
+.card .big{font-size:24px;font-weight:750;letter-spacing:-.025em;font-variant-numeric:tabular-nums;line-height:1.15}
+.card .sub{font-size:12px;color:var(--text-2);margin-top:7px;line-height:1.45}
 
 .health-card{flex-direction:row;align-items:center;gap:14px}
 .ring-wrap{position:relative;width:82px;height:82px;flex:none}
 .ring-wrap svg{transform:rotate(-90deg)}
-.ring-num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:750;font-size:20px;font-variant-numeric:tabular-nums}
+.ring-num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:750;font-size:21px;font-variant-numeric:tabular-nums}
 .ring-num small{font-size:9px;color:var(--text-3);font-weight:600;letter-spacing:.04em}
 
-.bar{height:6px;border-radius:999px;background:var(--border);overflow:hidden;margin-top:10px}
+.bar{height:5px;border-radius:999px;background:var(--border);overflow:hidden;margin-top:11px}
 .bar i{display:block;height:100%;border-radius:999px;background:var(--accent);transition:width .5s ease-out}
 
 .findings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .finding{
   display:flex;align-items:center;gap:12px;
-  background:var(--surface);border:1px solid var(--border);
-  border-radius:10px;padding:14px 15px;cursor:pointer;text-align:left;width:100%;min-width:0;overflow:hidden;
+  background:var(--surface);border:1px solid var(--border);border-left-width:3px;
+  border-radius:8px;padding:13px 15px;cursor:pointer;text-align:left;width:100%;min-width:0;overflow:hidden;
   transition:border-color .15s ease,background .15s ease;
 }
+.finding.f-red{border-left-color:var(--bad)}
+.finding.f-warn{border-left-color:var(--warn)}
+.finding.f-ok{border-left-color:var(--ok)}
+.finding.f-acc{border-left-color:var(--accent)}
 .finding:hover{border-color:var(--accent-border);background:var(--surface-hover)}
-.f-icon{width:34px;height:34px;border-radius:8px;display:grid;place-items:center;flex:none}
+.f-icon{width:34px;height:34px;border-radius:6px;display:grid;place-items:center;flex:none}
 .f-icon.red{background:var(--bad-bg);color:var(--bad)}
 .f-icon.warn{background:var(--warn-bg);color:var(--warn)}
 .f-icon.ok{background:var(--ok-bg);color:var(--ok)}
@@ -338,7 +363,7 @@ section.tab.active{display:block;animation:fadeSlide .18s ease-out}
   transition:background .15s ease,border-color .15s ease;
 }
 .row:hover{border-color:var(--border-strong);background:var(--surface-hover)}
-.row.on{background:var(--accent-soft);border-color:var(--accent-border)}
+.row.on{background:var(--accent-soft);border-color:var(--accent-border);box-shadow:inset 3px 0 0 var(--accent)}
 .row.locked{cursor:pointer;opacity:.88}
 .row.locked:hover{border-color:var(--border-strong)}
 .row.readonly-row{opacity:.94}
@@ -373,7 +398,7 @@ section.tab.active{display:block;animation:fadeSlide .18s ease-out}
 /* Badges */
 .tierb{
   display:inline-flex;align-items:center;gap:5px;
-  font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;flex:none;
+  font-size:11px;font-weight:600;padding:2px 8px;border-radius:4px;flex:none;
 }
 .dot{width:6px;height:6px;border-radius:50%;flex:none}
 .t-ok{color:var(--ok);background:var(--ok-bg)} .t-ok .dot{background:var(--ok)}
@@ -383,13 +408,13 @@ section.tab.active{display:block;animation:fadeSlide .18s ease-out}
 
 .typechip{
   font-size:10.5px;font-weight:600;color:var(--text-3);
-  border:1px solid var(--border);padding:1px 7px;border-radius:6px;
+  border:1px solid var(--border);padding:1px 7px;border-radius:4px;
 }
 .uac-tag{
   font-family:var(--mono);font-size:10px;font-weight:600;color:var(--text-3);
-  background:var(--surface-sunken);border:1px solid var(--border);padding:1px 6px;border-radius:6px;
+  background:var(--surface-sunken);border:1px solid var(--border);padding:1px 6px;border-radius:4px;
 }
-.evid{font-size:11px;color:var(--text-3);background:var(--surface-sunken);border:1px solid var(--border);padding:2px 8px;border-radius:999px}
+.evid{font-size:11px;color:var(--text-3);background:var(--surface-sunken);border:1px solid var(--border);padding:2px 8px;border-radius:4px}
 .iconbtn{
   width:30px;height:30px;border-radius:6px;display:grid;place-items:center;
   color:var(--text-3);flex:none;border:1px solid transparent;transition:.15s ease;
@@ -538,7 +563,15 @@ section.tab.active{display:block;animation:fadeSlide .18s ease-out}
 }
 .toast .lucide{color:var(--accent)}
 
-@media (max-width:1080px){.pulse-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.findings{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:1080px){
+  .pulse-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pulse-grid > .card:nth-child(2){border-right:none}
+  .pulse-grid > .card:nth-child(-n+2){border-bottom:1px solid var(--border)}
+  .hw-cells{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .hw-kv:nth-child(2){border-right:none}
+  .hw-kv:nth-child(-n+2){border-bottom:1px solid var(--border)}
+  .findings{grid-template-columns:minmax(0,1fr)}
+}
 @media (max-width:860px){
   .app{grid-template-columns:64px 1fr}
   .sidebar{padding:12px 8px;align-items:center}
@@ -586,7 +619,7 @@ section.tab.active{display:block;animation:fadeSlide .18s ease-out}
       <div class="top-id">
         <div class="h-title">
           <span id="topHost">Loading system telemetry…</span>
-          <span class="ro-pill"><i data-lucide="shield-check"></i> Read-Only Scan</span>
+          <span class="ro-pill"><i data-lucide="shield-check"></i> Read-Only</span>
         </div>
         <div class="h-sub" id="topSub">Measuring disk, process trees, services, startup entries, and Store packages on 127.0.0.1</div>
       </div>
@@ -737,11 +770,14 @@ section.tab.active{display:block;animation:fadeSlide .18s ease-out}
           <p>Hardware-aware power diagnostics: Modern Standby (S0) lid/hibernate safety net, zero-wake dual-GPU switching (D3 0W idle), CPU boost controls, and hidden Windows utilities.</p>
         </div>
         <div class="hw-strip" id="hwStrip">
-          <div class="hw-kv"><span>Sleep</span><b id="hwSleep">—</b></div>
-          <div class="hw-kv"><span>Battery Lid</span><b id="hwLidDc">—</b></div>
-          <div class="hw-kv"><span>Battery Health</span><b id="hwBat">—</b></div>
-          <div class="hw-kv"><span>Discrete GPU</span><b id="hwGpu">—</b></div>
+          <div class="hw-cells">
+            <div class="hw-kv"><span>Sleep State</span><b id="hwSleep">—</b></div>
+            <div class="hw-kv"><span>Battery Lid Action</span><b id="hwLidDc">—</b></div>
+            <div class="hw-kv"><span>Battery Health</span><b id="hwBat">—</b></div>
+            <div class="hw-kv"><span>Discrete GPU</span><b id="hwGpu">—</b></div>
+          </div>
           <div class="hw-actions">
+            <span class="hw-act-lbl">Utilities</span>
             <button class="tool-btn" data-openact="battery_report" title="Generate & open powercfg /batteryreport"><i data-lucide="file-code-2"></i> Battery Report</button>
             <button class="tool-btn" data-openact="sleep_study" title="Generate powercfg /sleepstudy"><i data-lucide="activity"></i> Sleep Study</button>
             <button class="tool-btn" data-openact="graphics_settings" title="Open Windows Display Graphics per-app overrides"><i data-lucide="cpu"></i> Graphics Prefs</button>
@@ -1066,10 +1102,10 @@ function hydrateMeta(m, findings, insights){
   const gpus=hw.gpus||[];
   const dgpu=gpus.find(g=>g.role==='discrete');
 
-  $('#topHost').textContent=`${m.os} · ${m.hostname}`;
-  $('#topSub').textContent=`Build ${m.build} · ${hw.form_factor||'Windows PC'} · Every command auditable on 127.0.0.1`;
-  $('#sideScan').textContent=`${m.counts.processes} processes · ${m.counts.tasks} active tasks · ${m.counts.appx} Appx`;
-  $('#diskTitle').textContent=`C: Drive · ${m.disk.media}${hw.storage_trim_enabled?' · TRIM On':''}`;
+  $('#topHost').textContent=`${m.os} — ${m.hostname}`;
+  $('#topSub').innerHTML=`<span class="meta-item">Build ${esc(m.build)}</span><span class="meta-sep"></span><span class="meta-item">${esc(hw.form_factor||'Windows PC')}</span><span class="meta-sep"></span><span class="meta-item">Local loopback 127.0.0.1</span>`;
+  $('#sideScan').textContent=`${m.counts.processes} processes | ${m.counts.tasks} tasks | ${m.counts.appx} Appx`;
+  $('#diskTitle').textContent=`C: Drive (${m.disk.media}${hw.storage_trim_enabled?', TRIM On':''})`;
   $('#diskFree').textContent=m.disk.free_gb.toFixed(1);
   $('#diskBar').style.width=m.disk.pct+'%';
   $('#diskUsageTxt').textContent=`${m.disk.used_gb} / ${m.disk.total_gb} GB used`;
@@ -1078,17 +1114,17 @@ function hydrateMeta(m, findings, insights){
   $('#ramBar').style.width=m.ram.pct+'%';
   $('#pfUsed').textContent=m.ram.pagefile_gb.toFixed(2);
   if(dgpu){
-    $('#gpuMini').innerHTML=`GPU: <span class="mono">${esc(dgpu.name.replace('NVIDIA GeForce ',''))} · ${esc(dgpu.d_state_label)}</span>`;
+    $('#gpuMini').innerHTML=`GPU: <span class="mono">${esc(dgpu.name.replace('NVIDIA GeForce ',''))} ${esc(dgpu.d_state_label)}</span>`;
   }else{
     $('#gpuMini').innerHTML=`Top: <span class="mono" id="topProc">${esc(m.ram.top_consumer)}</span>`;
   }
   const cpuShort=((hw.cpu&&hw.cpu.name)||'').replace(/\(R\)|\(TM\)|CPU @.*$/g,'').trim();
   const dimmTxt=(hw.memory&&hw.memory.summary)||'Memory topology scanned';
-  $('#hwSub').textContent=cpuShort?`${cpuShort} · ${dimmTxt}`:'Weighted by disk, RAM & startup clutter';
+  $('#hwSub').innerHTML=cpuShort?`${esc(cpuShort)}<br>${esc(dimmTxt)}`:'Weighted by disk, RAM &amp; startup clutter';
 
   $('#uptimeBig').textContent=m.uptime;
-  const batTxt=(bat&&bat.health_pct)?` · Bat ${bat.health_pct}%`:'';
-  $('#pwrMetaLine').innerHTML=`Plan: <b>${esc(m.power_plan)}</b> · ${esc(slp.mode||'Sleep')}${esc(batTxt)}`;
+  const batTxt=(bat&&bat.health_pct)?` | Bat ${bat.health_pct}%`:'';
+  $('#pwrMetaLine').innerHTML=`Plan: <b>${esc(m.power_plan)}</b> — ${esc(slp.mode||'Sleep')}${esc(batTxt)}`;
   $('#bootTime').textContent=m.boot_time;
 
   // Hydrate Power & Hidden tab strip
@@ -1097,14 +1133,14 @@ function hydrateMeta(m, findings, insights){
   $('#hwSleep').textContent=slp.mode||'Unknown';
   $('#hwLidDc').textContent=hw.is_laptop?(lidMap[String(pIdx.lid_dc)]||'Sleep'):'N/A (Desktop)';
   $('#hwBat').textContent=bat&&bat.health_pct?`${bat.health_pct}% (${bat.full_mwh}/${bat.design_mwh} mWh)`:'Desktop / AC';
-  $('#hwGpu').textContent=dgpu?`${dgpu.name} · ${dgpu.d_state_label}`:(gpus[0]?gpus[0].name:'Single GPU');
+  $('#hwGpu').textContent=dgpu?`${dgpu.name.replace(/^NVIDIA GeForce\s+/i,'')} — ${dgpu.d_state_label}`:(gpus[0]?gpus[0].name:'Single GPU');
 
   INITIAL_GPO=!!m.gpo_locked;
   $('#gpoChk').checked=INITIAL_GPO;
   setHealth(m.health_score);
 
   $('#findings').innerHTML=(findings||[]).map(f=>`
-    <button type="button" class="finding" data-goto="${esc(f.goto)}">
+    <button type="button" class="finding f-${esc(f.cls)}" data-goto="${esc(f.goto)}">
       <div class="f-icon ${esc(f.cls)}"><i data-lucide="${esc(f.icon)}"></i></div>
       <div class="finding-body"><b>${esc(f.title)}</b><span>${esc(f.sub)}</span></div>
       <i data-lucide="chevron-right" class="go"></i>

@@ -6,9 +6,9 @@ This document defines the visual language, user experience principles, and JSON 
 
 ## 1. UX Design Principles ("Precision System Console")
 
-1. **Focused Dark & Light Instrument Surface:**
-   - Single neutral slate ramp + single Cobalt accent (`#3b82f6` / `#2563eb`) + strict semantic tokens (`ok`, `warn`, `bad`).
-   - Uses `Segoe UI Variable Text` / `Segoe UI` and `Cascadia Mono` / `Cascadia Code` monospace with `tabular-nums` for disk GB, RAM MB, PIDs, and PowerShell scripts.
+1. **Graphite Instrumentation Surface (Dark & Light Themes):**
+   - Neutral graphite surface ramp (`#090b0e` / `#11151b` dark, `#f5f7fa` / `#ffffff` light) + Signal Azure accent (`#3b89ff` / `#1d6de8`) + semantic status accents (`ok`, `warn`, `bad`).
+   - Uses `Segoe UI Variable Display` / `Segoe UI Variable Text` / `Segoe UI` and `Cascadia Mono` / `Cascadia Code` monospace with `tabular-nums` for disk GB, RAM MB, mWh battery telemetry, PIDs, and PowerShell scripts.
    - Zero emoji in UI chrome — relies exclusively on inline monochrome `<svg>` icons (zero external CDN requests) and clear text badges.
 2. **Zero Surprise Interactions:**
    - Sticky action bar shows selected Disk, RAM, and Tweak counts along with conditional Caution / Admin UAC badges, **Preview Script** (`POST /api/preview`), and **Apply**.
