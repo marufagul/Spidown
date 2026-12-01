@@ -108,6 +108,11 @@ Or launch directly from PowerShell:
 ```powershell
 .\Spidown.ps1
 ```
+Headless IT audit export (stdout JSON or output file, zero browser launch):
+```powershell
+python backend\server.py --scan-json
+python backend\server.py --scan-json audit.json
+```
 
 ---
 
@@ -126,11 +131,11 @@ Or launch directly from PowerShell:
 
 | Console Tab | Real Telemetry Measured | Safety & Safeguards |
 | :--- | :--- | :--- |
-| **1. System Pulse** | Health score, `C:` SSD free space & TRIM, RAM + pagefile pressure, dual-GPU state, CPU/DIMM topology, uptime, power plan, and 4 clickable bottleneck cards | 100% read-only; embeds MCP server bar with **Hide IP** toggle |
-| **2. Junk & Leftovers** | Orphaned vendor directories (`Program Files`, `ProgramData`, `AppData`), multi-profile browser caches, dev caches (`npm`, `pip`, `uv`, `Cargo`, `Playwright`, `Gradle`, `Go`), and Windows caches | Moves orphans to **Windows Recycle Bin**; downgrades folders containing `.lic`/`.sqlite`/`.db`/`.kdbx` to Caution |
+| **1. System Pulse** | Health score, `C:` SSD free space & TRIM, RAM + pagefile pressure, dual-GPU state, CPU/DIMM topology, uptime, power plan, **One-Click Tuning Profiles** (`Safe Minimal`, `Laptop Battery & Gaming`, `Strict Privacy`), and **Before/After Baseline Snapshot Diff** | 100% read-only; embeds MCP server bar with **Hide IP** toggle |
+| **2. Junk & Leftovers** | Orphaned vendor directories (`Program Files`, `ProgramData`, `AppData`), **secondary fixed-volume (`D:`/`E:`) dev caches & app-root checks**, multi-profile browser caches, dev caches (`npm`, `pip`, `uv`, `Cargo`, `Playwright`, `Gradle`, `Go`), and Windows caches | Moves orphans to **Windows Recycle Bin** *(or optional direct delete)*; downgrades folders containing `.lic`/`.sqlite`/`.db`/`.kdbx` to Caution |
 | **3. RAM & Processes** | Groups `Win32_Process` parent-child trees (`SearchHost` -> `EdgeWebView2`, `Widgets`, `Copilot`, `IGCC`, `Teams`, `OneDrive`) + heaviest active user apps | Active apps stay **Read-Only** telemetry; Windows Defender & Audio stay hard-locked |
 | **4. Power & Hidden** | `powercfg /a` (`S0` vs `S3`), battery `mWh` wear XML, `LIDACTION`, `HIBERNATEIDLE`, `ASPM`, `PERFBOOSTMODE`, `DEVPKEY_Device_PowerData` GPU `D0`/`D3`, `Ultimate Performance`, Edge detection | Protects hibernation on `S0` laptops; **Microsoft Edge Purge** stays locked until another browser (`Chrome`, `Firefox`, `Opera`, `Brave`, `Vivaldi`) is verified installed while keeping `EdgeWebView2` intact |
-| **5. Services & Startup** | Telemetry services (`DiagTrack`, `DPS`, `PcaSvc`, `WerSvc`, `DoSvc`), scheduled tasks, **Windows Update Policy & Permanent Lockdown** (`wuauserv`, `UsoSvc`, `WaaSMedicSvc`, update tasks, `NoAutoUpdate=1`), and `StartupApproved\Run` checks | Snapshots exact prior service `Start` DWORDs (`2`/`3`/`4`) and re-enables tasks cleanly on revert; Defender, `Spooler`, `WLAN`, Bluetooth, Audio, and `EdgeWebView2` remain hard-locked |
+| **5. Services & Startup** | Expanded telemetry/subsystem services (`DiagTrack`, `DPS`, `PcaSvc`, `WerSvc`, `RetailDemo`, `wisvc`, `Fax`, `fhsvc`, `DoSvc`), tasks (`WinSAT`, `AnalyzeSystem`, `Appraiser`), **Windows 11 AI/Recall (`DisableAIDataAnalysis`), Edge Sidebar & OneDrive uninstall/unpin**, **Windows Update Policy & Permanent Lockdown** (`wuauserv`, `UsoSvc`, `WaaSMedicSvc` + ACL check), `Run` + **Shell `StartupFolder` `.lnk` verification** | Snapshots exact prior service `Start` DWORDs (`2`/`3`/`4`) and re-enables tasks cleanly on revert; Defender, `Spooler`, `WLAN`, Bluetooth, Audio, and `EdgeWebView2` remain hard-locked |
 | **6. Store Apps** | **60+ curated Windows 10/11 & OEM packages** (`Dev Home`, `New Outlook`, `Paint 3D`, `3D Builder/Viewer`, `Maps`, `Mail & Calendar`, `Microsoft Family`, `CrossDevice`, `OneNote`, `Copilot`, `Clipchamp`) **plus dynamic discovery** of unlisted removable Store apps (with live Start Menu names) | Protects Store, `WinGet`, Defender, Codecs, `VCLibs`/runtimes, hardware control panels, Calculator, Notepad, Paint, and Photos; supports per-user `Remove-AppxPackage` (`No UAC`), `DisableWindowsConsumerFeatures = 1` lock, and optional **Provisioned OS image removal** (`Remove-AppxProvisionedPackage -Online`) |
 
 <details>
@@ -187,11 +192,11 @@ Use **Copy URL**, **Copy JSON**, or the **Hide IP** switch directly in System Pu
 
 ## Roadmap
 
-`v0.1.0` delivers the read-only collector, Graphite Instrumentation console, **Power & Dual-GPU** engine, **Windows Update lockdown & policy controls**, **60+ Appx + dynamic Store app discovery with optional OS de-provisioning**, combined PowerShell script previewer, rollback snapshots, and read-only MCP server. Next milestones:
+`v0.1.0` delivers the full read-only collector, Graphite Instrumentation console, **Power & Dual-GPU** engine, **Windows Update lockdown & policy controls**, **Windows 11 AI/Recall/OneDrive privacy tweaks**, **Shell StartupFolder `.lnk` & multi-volume checks**, **60+ Appx + dynamic Store app discovery with OS de-provisioning**, **One-Click Tuning Profiles & Baseline Snapshot Diffing**, **Headless `--scan-json` CLI export**, WCAG 2.1 AA focus-trapping, combined PowerShell script previewer, rollback snapshots, and read-only MCP server. Future community-driven enhancements:
 
-- **v0.2 — Deep AI, Recall & Expanded Subsystem Catalog:** Expand optional telemetry/subsystem coverage to 35–60+ services & Shell Startup `.lnk` verification, granular Windows 11 Recall / Edge Sidebar / OneDrive removal controls, and TrustedInstaller ACL fallback diagnostics.
-- **v0.3 — Hardware-Aware Profiles & Diffing:** One-click presets (**Safe Minimal**, **Laptop Battery & Gaming**, **Strict Privacy**), JSON baseline snapshot diffing across Windows updates, and full WCAG 2.1 AA modal focus-trap completion ([`ACCESSIBILITY.md`](ACCESSIBILITY.md)).
-- **v0.4 — Headless CLI & Multi-Volume Rules:** Unattended `--scan-json` audit exports and secondary-drive (`D:\`, `E:\`) orphan scanning.
+- **Community Custom Rule Packs:** User-loadable `.json` override rules alongside `backend/rules/` for domain-specific developer or audio workstations.
+- **Multi-User Profile Sweeps:** Optional AppData/Store audits spanning secondary Windows user profiles on shared machines.
+- **Automated Localization:** Multi-language dashboard string packs contributed cleanly via JSON translation dictionaries.
 
 ---
 

@@ -348,6 +348,15 @@ section.tab.active{display:block;animation:fadeSlide .18s ease-out}
 }
 .mcp-addr.masked{color:var(--text-3);font-style:italic}
 .mcp-hide-lbl{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--text-2);cursor:pointer;margin-left:2px}
+.prof-bar{
+  margin-top:14px;background:var(--surface);border:1px solid var(--border);
+  border-radius:10px;padding:12px 15px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+}
+.prof-group{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.prof-lbl{font-size:12px;font-weight:650;color:var(--text-2);margin-right:4px}
+.base-box{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-left:auto}
+.base-diff{font-family:var(--mono);font-size:11.5px;color:var(--text-3)}
 
 /* ================ DATA ROWS & CONTROLS ================ */
 .group{margin-bottom:20px}
@@ -712,6 +721,19 @@ section.tab.active{display:block;animation:fadeSlide .18s ease-out}
           <div class="card"><div class="skel" style="height:18px;width:62%;margin-bottom:8px"></div><div class="skel" style="height:12px;width:82%"></div></div>
         </div>
 
+        <div class="prof-bar" id="profilesBar">
+          <div class="prof-group">
+            <span class="prof-lbl">Tuning Profiles</span>
+            <button type="button" class="tool-btn safe" data-profile="minimal" title="Select verified safe caches, orphans, and telemetry only"><i data-lucide="sparkles"></i> Safe Minimal</button>
+            <button type="button" class="tool-btn" data-profile="battery" title="Safe cleanup plus Modern Standby S0 shield, CPU Boost & GPU power saving"><i data-lucide="battery-charging"></i> Laptop Battery &amp; Gaming</button>
+            <button type="button" class="tool-btn" data-profile="privacy" title="Safe cleanup plus AI/Recall policy lock, Edge privacy & telemetry suppression"><i data-lucide="shield"></i> Strict Privacy</button>
+          </div>
+          <div class="base-box">
+            <span class="base-diff" id="baseDiff">No baseline saved</span>
+            <button type="button" class="tool-btn" id="saveBaseBtn" title="Save current Disk, RAM & task metrics for before/after comparison"><i data-lucide="bookmark-check"></i> Save Baseline</button>
+          </div>
+        </div>
+
         <div class="mcp-bar" id="mcpCard">
           <div class="mcp-info">
             <div class="mcp-title">
@@ -946,7 +968,14 @@ section.tab.active{display:block;animation:fadeSlide .18s ease-out}
         <div class="m-metric"><div class="v" id="mTasks">—</div><div class="l">Tweaks</div></div>
       </div>
       <div class="m-check">
-        <div><i data-lucide="shield-check"></i> Restore point: <span class="mono" id="mRp" style="color:var(--accent)"></span></div>
+        <label style="display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;font-size:12.5px;color:var(--text-2)">
+          <span style="display:flex;align-items:center;gap:9px"><i data-lucide="shield-check"></i> Create System Restore Point <span class="mono" id="mRp" style="color:var(--accent)"></span></span>
+          <span class="sw"><input type="checkbox" id="optRpChk" checked><span class="track"></span></span>
+        </label>
+        <label style="display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;font-size:12.5px;color:var(--text-2)">
+          <span style="display:flex;align-items:center;gap:9px"><i data-lucide="trash-2"></i> Send deleted leftover folders to Recycle Bin</span>
+          <span class="sw"><input type="checkbox" id="optRecChk" checked><span class="track"></span></span>
+        </label>
         <div><i data-lucide="file-code-2"></i> Snapshot exact pre-change state into Revert_Changes.ps1</div>
         <div><i data-lucide="lock"></i> Protected items remain untouched</div>
       </div>
@@ -1198,7 +1227,7 @@ function renderJunk(){
 
 function renderRamRow(i, maxR){
   const kids=i.kids?`<div class="kids" hidden>${i.kids.map(k=>`<div class="kid"><span>${esc(k[0])}</span><span>${k[1]} MB</span></div>`).join('')}</div>`:'';
-  const chev=i.kids?`<button class="iconbtn" data-kids title="Expand process tree"><i data-lucide="chevron-down" class="chev"></i></button>`:'';
+  const chev=i.kids?`<button type="button" class="iconbtn" data-kids aria-expanded="false" title="Expand process tree"><i data-lucide="chevron-down" class="chev"></i></button>`:'';
   const ctl=i.locked
     ?`<i data-lucide="${i.tier==='info'?'eye':'lock'}" style="color:var(--${i.tier==='info'?'info':'bad'});flex:none"></i>`
     :`<label class="chk"><input type="checkbox" data-sel="${esc(i.id)}" ${i.sel?'checked':''}><span class="box"></span></label>`;
@@ -1357,6 +1386,31 @@ function setHealth(v){
   $('#hLabel').textContent=v>=75?'Healthy':v>=58?'Good':'Needs cleanup';
 }
 
+let ACTIVE_DIALOG=null,LAST_FOCUS=null;
+function _focusables(root){
+  return Array.from(root.querySelectorAll('button:not([disabled]),[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')).filter(el=>el.offsetParent!==null);
+}
+function openDialog(el){
+  if(!el)return;
+  if(ACTIVE_DIALOG&&ACTIVE_DIALOG!==el)closeDialog(ACTIVE_DIALOG,false);
+  LAST_FOCUS=document.activeElement;
+  ACTIVE_DIALOG=el;
+  if(el.id==='drawer')$('#dwOverlay').classList.add('show');
+  el.classList.add('show');
+  const f=_focusables(el);
+  if(f.length)setTimeout(()=>f[0].focus(),20);
+}
+function closeDialog(el,restore=true){
+  if(!el)return;
+  el.classList.remove('show');
+  if(el.id==='drawer')$('#dwOverlay').classList.remove('show');
+  if(ACTIVE_DIALOG===el)ACTIVE_DIALOG=null;
+  if(restore&&LAST_FOCUS&&typeof LAST_FOCUS.focus==='function'){
+    try{LAST_FOCUS.focus();}catch(_){}
+    LAST_FOCUS=null;
+  }
+}
+
 function openDrawer(id){
   const i=byId(id);if(!i)return;
   S.drawer=i;
@@ -1371,15 +1425,16 @@ function openDrawer(id){
   $('#dwCmd').textContent=i.cmd;
   $('#dwRev').textContent=i.rev;
   $('#dwCopy').disabled=i.tier==='info'||i.tier==='bad';
-  $('#dwOverlay').classList.add('show');
-  $('#drawer').classList.add('show');
+  openDialog($('#drawer'));
   icons();
 }
-const closeDrawer=()=>{$('#dwOverlay').classList.remove('show');$('#drawer').classList.remove('show')};
+const closeDrawer=()=>closeDialog($('#drawer'));
 
 function collectApplyPayload(){
   const sel=ITEMS.filter(i=>i.sel&&!i.locked&&i.tier!=='info');
   const gpoChanged=$('#gpoChk').checked!==INITIAL_GPO;
+  const rp=!!$('#optRpChk').checked;
+  const rec=!!$('#optRecChk').checked;
   return {
     sel,
     gpoChanged,
@@ -1387,8 +1442,8 @@ function collectApplyPayload(){
       ids:sel.map(i=>i.id),
       gpo_lock:gpoChanged?$('#gpoChk').checked:null,
       deprovision_appx:!!$('#deprovChk').checked,
-      restore_point:true,
-      recycle_bin:true,
+      restore_point:rp,
+      recycle_bin:rec,
     },
   };
 }
@@ -1402,7 +1457,7 @@ async function openPreviewModal(){
     LAST_PREVIEW={apply_script:res.apply_script||'',revert_script:res.revert_script||'',active:'apply'};
     $('#prevMeta').textContent=`${res.count} change(s) queued · ${res.needs_admin?'Runs once with Admin UAC elevation':'Runs cleanly without Admin elevation'}`;
     renderPreviewCode('apply');
-    $('#previewModal').classList.add('show');
+    openDialog($('#previewModal'));
     icons();
   }catch(e){
     toast('Preview failed: '+e.message);
@@ -1420,12 +1475,21 @@ function renderPreviewCode(which){
   el.textContent=which==='apply'?LAST_PREVIEW.apply_script:LAST_PREVIEW.revert_script;
 }
 
+function syncApplyConfirmBtn(){
+  const {sel,gpoChanged,payload}=collectApplyPayload();
+  const needsAdmin=sel.some(i=>i.needs_admin)||gpoChanged||payload.restore_point||(payload.deprovision_appx&&sel.some(i=>i.tab==='apps'));
+  $('#mConfirm').innerHTML=payload.restore_point
+    ?'<i data-lucide="play"></i> Create Restore Point &amp; Apply'
+    :(needsAdmin?'<i data-lucide="play"></i> Apply with Admin UAC':'<i data-lucide="play"></i> Apply cleanly (No UAC)');
+  icons();
+}
+
 function openApply(){
   const {sel,gpoChanged}=collectApplyPayload();
   if(!sel.length&&!gpoChanged)return;
   $('#mDisk').textContent=fmtDisk(sel.reduce((a,b)=>a+(b.size||0),0));
   $('#mRam').textContent=fmtRam(sel.reduce((a,b)=>a+(b.ram||0),0));
-  $('#mTasks').textContent=String(sel.filter(i=>i.tab==='svc').length+(gpoChanged?1:0));
+  $('#mTasks').textContent=String(sel.filter(i=>i.tab==='svc'||i.tab==='power').length+(gpoChanged?1:0));
   $('#mRp').textContent='Before_Spidown_'+DATE;
   const warns=sel.filter(i=>i.tier==='warn');
   $('#mWarn').style.display=warns.length?'block':'none';
@@ -1433,8 +1497,8 @@ function openApply(){
   $('#mStep1').style.display='block';
   $('#mStep2').style.display='none';
   $('#mStep3').style.display='none';
-  $('#applyModal').classList.add('show');
-  icons();
+  syncApplyConfirmBtn();
+  openDialog($('#applyModal'));
 }
 
 async function runFlow(){
@@ -1546,8 +1610,53 @@ function openInsightsModal(){
       <p>${esc(ins.detail)}</p>
     </div>`;
   }).join('')||`<div class="empty-state"><i data-lucide="check-circle-2"></i><span>No hidden hardware alerts detected.</span></div>`;
-  $('#insightsModal').classList.add('show');
+  $('#insightsModal').querySelector('#insList').scrollTop=0;
+  openDialog($('#insightsModal'));
   icons();
+}
+
+function renderSnapshotDiff(snapResp){
+  const el=$('#baseDiff');
+  if(!el)return;
+  if(!snapResp||!snapResp.has_baseline||!snapResp.diff){
+    el.textContent='No baseline saved';
+    return;
+  }
+  const b=snapResp.diff.baseline||{};
+  const d=snapResp.diff.delta||{};
+  const dDisk=(d.disk_free_gb>=0?'+':'')+d.disk_free_gb+' GB free';
+  const dRam=(d.ram_used_mb>0?'+':'')+d.ram_used_mb+' MB RAM';
+  const dTsk=(d.tasks>0?'+':'')+d.tasks+' tasks';
+  el.textContent=`vs ${b.timestamp||'baseline'}: ${dDisk} · ${dRam} · ${dTsk}`;
+}
+
+function applyProfile(mode){
+  ITEMS.forEach(i=>{if(!i.locked&&i.tier!=='info')i.sel=false;});
+  const isLap=Boolean(META&&META.hardware&&META.hardware.is_laptop);
+  const privacyIds=new Set([
+    'svc_diagtrack','svc_dmwappush','svc_pcasvc','svc_wersvc','svc_nvtel','svc_retaildemo','svc_wisvc',
+    'tsk_compattel','tsk_ceip','tsk_feedback','tsk_softlanding','tsk_diag_disk','tsk_appexp_extra','tsk_pwreffic','tsk_familysafety',
+    'tw_cdm','tw_bgapps','tw_copilot_pol','tw_widgets_tb','tw_edge_boost','tw_ai_recall','tw_explorer_ads','tw_edge_sidebar'
+  ]);
+  const batteryIds=new Set([
+    'pwr_standby_shield','pwr_gpu_routing','pwr_cpu_boost','pwr_storage_sense','tw_bgapps','tw_edge_boost','tw_gamedvr'
+  ]);
+  ITEMS.forEach(i=>{
+    if(i.locked||i.tier==='info')return;
+    if(mode==='minimal'){
+      if(i.tier==='ok')i.sel=true;
+    }else if(mode==='battery'){
+      if(i.tier==='ok'&&i.tab!=='apps')i.sel=true;
+      if(batteryIds.has(i.id)&&!(i.id==='pwr_cpu_boost'&&!isLap))i.sel=true;
+    }else if(mode==='privacy'){
+      if(i.tier==='ok')i.sel=true;
+      if(privacyIds.has(i.id))i.sel=true;
+    }
+  });
+  if(mode==='privacy')$('#gpoChk').checked=true;
+  renderAll();recalc();
+  const names={minimal:'Safe Minimal',battery:'Laptop Battery & Gaming',privacy:'Strict Privacy'};
+  toast(`Applied ${names[mode]||mode} preset to selection queue`);
 }
 
 async function loadInitialScan(){
@@ -1559,10 +1668,11 @@ async function loadInitialScan(){
   }
   try{
     $('#scanErr').style.display='none';
-    const [data, mcp, prefs]=await Promise.all([
+    const [data, mcp, prefs, snap]=await Promise.all([
       apiGet('/api/scan'),
       apiGet('/api/mcp/info').catch(()=>null),
       apiGet('/api/prefs').catch(()=>({})),
+      apiGet('/api/snapshot').catch(()=>null),
     ]);
     ITEMS=data.items||[];
     MCP_INFO=mcp;
@@ -1571,6 +1681,7 @@ async function loadInitialScan(){
     $('#mcpHideChk').checked=hideMcp;
     renderMcpCard();
     hydrateMeta(data.meta,data.findings,data.hidden_insights);
+    renderSnapshotDiff(snap);
     renderAll();recalc();
     $('#scanTime').textContent='just now';
     if(!hideIns&&HIDDEN_INSIGHTS.length>0){
@@ -1640,10 +1751,12 @@ document.body.addEventListener('click',e=>{
   if(insAct){
     const item=byId(insAct.dataset.insact);
     if(item&&!item.locked){item.sel=true;renderAll();recalc();}
-    $('#insightsModal').classList.remove('show');
+    closeDialog($('#insightsModal'),false);
     $('#nav [data-tab="power"]').click();
     return;
   }
+  const prof=e.target.closest('[data-profile]');
+  if(prof){applyProfile(prof.dataset.profile);return;}
   const safe=e.target.closest('[data-actsafe]');
   if(safe){
     const t=safe.dataset.actsafe;
@@ -1659,6 +1772,7 @@ document.body.addEventListener('click',e=>{
   if(kids){
     const k=kids.closest('.row').nextElementSibling;
     k.hidden=!k.hidden;
+    kids.setAttribute('aria-expanded',String(!k.hidden));
     const chev=kids.querySelector('.chev,.lucide');
     if(chev)chev.classList.toggle('open');
     return;
@@ -1674,14 +1788,17 @@ $('#q-power').addEventListener('input',e=>{S.power.q=e.target.value.toLowerCase(
 $('#q-svc').addEventListener('input',e=>{S.svc.q=e.target.value.toLowerCase();renderSvc();icons()});
 $('#q-apps').addEventListener('input',e=>{S.apps.q=e.target.value.toLowerCase();renderApps();icons()});
 $('#insightsBtn').addEventListener('click',openInsightsModal);
-$('#insCloseTop').addEventListener('click',()=>$('#insightsModal').classList.remove('show'));
-$('#insLaterBtn').addEventListener('click',()=>$('#insightsModal').classList.remove('show'));
-$('#insGoPower').addEventListener('click',()=>{$('#insightsModal').classList.remove('show');$('#nav [data-tab="power"]').click()});
+$('#insCloseTop').addEventListener('click',()=>closeDialog($('#insightsModal')));
+$('#insLaterBtn').addEventListener('click',()=>closeDialog($('#insightsModal')));
+$('#insGoPower').addEventListener('click',()=>{closeDialog($('#insightsModal'),false);$('#nav [data-tab="power"]').click()});
 $('#insNeverBtn').addEventListener('click',()=>{
   localStorage.setItem('spidown_hide_insights','1');
   apiPost('/api/prefs',{hide_insights_modal:true}).catch(()=>{});
-  $('#insightsModal').classList.remove('show');
+  closeDialog($('#insightsModal'));
   toast('Startup insights muted — click Hidden Insights in top bar anytime');
+});
+$('#saveBaseBtn').addEventListener('click',()=>{
+  apiPost('/api/snapshot',{}).then(r=>{renderSnapshotDiff(r);toast('Saved baseline system snapshot to logs/')}).catch(e=>toast('Snapshot failed: '+e.message));
 });
 $('#resetBtn').addEventListener('click',()=>{ITEMS.forEach(i=>i.sel=false);$('#gpoChk').checked=INITIAL_GPO;$('#deprovChk').checked=false;renderAll();recalc()});
 $('#rescanBtn').addEventListener('click',()=>rescanSystem(true));
@@ -1690,18 +1807,19 @@ $('#sourceBtn').addEventListener('click',()=>window.open('https://github.com/mar
 $('#previewBtn').addEventListener('click',openPreviewModal);
 $('#prevTabApply').addEventListener('click',()=>renderPreviewCode('apply'));
 $('#prevTabRevert').addEventListener('click',()=>renderPreviewCode('revert'));
-$('#prevClose').addEventListener('click',()=>$('#previewModal').classList.remove('show'));
+$('#prevClose').addEventListener('click',()=>closeDialog($('#previewModal')));
 $('#prevCopy').addEventListener('click',()=>{
   const txt=LAST_PREVIEW.active==='apply'?LAST_PREVIEW.apply_script:LAST_PREVIEW.revert_script;
   navigator.clipboard.writeText(txt).then(()=>toast('Script copied to clipboard')).catch(()=>toast('Copy failed'));
 });
-$('#prevProceed').addEventListener('click',()=>{$('#previewModal').classList.remove('show');openApply()});
+$('#prevProceed').addEventListener('click',()=>{closeDialog($('#previewModal'),false);openApply()});
 $('#applyBtn').addEventListener('click',openApply);
-$('#mCancel').addEventListener('click',()=>$('#applyModal').classList.remove('show'));
-$('#mCloseDone').addEventListener('click',()=>$('#applyModal').classList.remove('show'));
+$('#mCancel').addEventListener('click',()=>closeDialog($('#applyModal')));
+$('#mCloseDone').addEventListener('click',()=>closeDialog($('#applyModal')));
 $('#mConfirm').addEventListener('click',runFlow);
-$('#mDone').addEventListener('click',()=>{downloadRevert();$('#applyModal').classList.remove('show')});
+$('#mDone').addEventListener('click',()=>{downloadRevert();closeDialog($('#applyModal'))});
 $('#mRevert').addEventListener('click',runRevertNow);
+$('#optRpChk').addEventListener('change',syncApplyConfirmBtn);
 $('#dwClose').addEventListener('click',closeDrawer);
 $('#dwOverlay').addEventListener('click',closeDrawer);
 $('#dwCopy').addEventListener('click',()=>{
@@ -1726,11 +1844,19 @@ $('#mcpCopyJson').addEventListener('click',()=>{
   navigator.clipboard.writeText(cfg).then(()=>toast('MCP JSON config copied')).catch(()=>toast('Copy failed'));
 });
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'){
-    closeDrawer();
-    $('#applyModal').classList.remove('show');
-    $('#previewModal').classList.remove('show');
-    $('#insightsModal').classList.remove('show');
+  if(e.key==='Escape'&&ACTIVE_DIALOG){
+    closeDialog(ACTIVE_DIALOG);
+    return;
+  }
+  if(e.key==='Tab'&&ACTIVE_DIALOG){
+    const f=_focusables(ACTIVE_DIALOG);
+    if(!f.length){e.preventDefault();return;}
+    const first=f[0],last=f[f.length-1];
+    if(e.shiftKey&&(document.activeElement===first||!ACTIVE_DIALOG.contains(document.activeElement))){
+      e.preventDefault();last.focus();
+    }else if(!e.shiftKey&&(document.activeElement===last||!ACTIVE_DIALOG.contains(document.activeElement))){
+      e.preventDefault();first.focus();
+    }
   }
 });
 $('#themeBtn').addEventListener('click',()=>{

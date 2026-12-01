@@ -19,9 +19,11 @@ Alternative PowerShell launch:
 ```powershell
 .\Spidown.ps1
 ```
-Direct Python launch:
+Direct Python / Headless CLI audit export:
 ```powershell
 python backend\server.py
+python backend\server.py --scan-json
+python backend\server.py --scan-json audit.json
 ```
 Requirements: Windows 10 or Windows 11, Python 3.10+, Windows PowerShell 5.1+, and Edge/Chrome/Brave/Vivaldi/Opera (falls back automatically via `_find_app_browser()` and `webbrowser.open`).
 

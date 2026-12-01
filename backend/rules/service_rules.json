@@ -121,6 +121,72 @@
       "tier": "ok",
       "what": "NVIDIA driver diagnostic telemetry collector.",
       "why": "Zero impact on GPU gaming or CUDA performance."
+    },
+    {
+      "id": "svc_retaildemo",
+      "service_name": "RetailDemo",
+      "g": "telemetry",
+      "name": "RetailDemo — Store Kiosk Demo Service",
+      "tier": "ok",
+      "what": "Manages in-store retail display demo content.",
+      "why": "Completely unused on personal and developer machines."
+    },
+    {
+      "id": "svc_wisvc",
+      "service_name": "wisvc",
+      "g": "telemetry",
+      "name": "wisvc — Windows Insider Program Service",
+      "tier": "ok",
+      "what": "Telemetry and flighting enrollment daemon for Windows Insider builds.",
+      "why": "Safe to disable unless enrolled in Windows Insider Canary/Dev flights."
+    },
+    {
+      "id": "svc_fax",
+      "service_name": "Fax",
+      "g": "disk",
+      "name": "Fax — Windows Fax Service",
+      "tier": "ok",
+      "what": "Legacy telephone modem fax transmission daemon.",
+      "why": "Unused unless sending/receiving analog dial-up faxes."
+    },
+    {
+      "id": "svc_sms",
+      "service_name": "SmsRouter",
+      "g": "telemetry",
+      "name": "SmsRouter — Microsoft Windows SMS Router",
+      "tier": "ok",
+      "what": "Routes cellular SMS messages for LTE modems.",
+      "why": "Unused on laptops/desktops without cellular SIM modems."
+    },
+    {
+      "id": "svc_fhsvc",
+      "service_name": "fhsvc",
+      "g": "disk",
+      "name": "fhsvc — Windows File History Service",
+      "tier": "warn",
+      "note": "Keep if you rely on built-in Windows File History external drive backups.",
+      "what": "Automated incremental backup service for user libraries.",
+      "why": "Safe to switch off if using Git, OneDrive, or third-party backup tools."
+    },
+    {
+      "id": "svc_phonesvc",
+      "service_name": "PhoneSvc",
+      "g": "telemetry",
+      "name": "PhoneSvc — Telephony & Phone Service",
+      "tier": "warn",
+      "note": "Keep if dialing calls via Phone Link or cellular hardware.",
+      "what": "Manages cellular telephony and Phone Link voice handoffs.",
+      "why": "Optional on desktops/laptops that never route voice calls through Windows."
+    },
+    {
+      "id": "svc_sensors",
+      "service_names": ["SensrSvc", "SensorService", "SensorDataService"],
+      "g": "disk",
+      "name": "Sensor Monitoring & Auto-Rotation Services",
+      "tier": "warn",
+      "note": "Keep on 2-in-1 tablets/convertibles that auto-rotate screens or use adaptive brightness.",
+      "what": "Polls accelerometer, ambient light, and orientation sensors.",
+      "why": "Unneeded on standard clamshell laptops and desktop towers."
     }
   ],
   "scheduled_tasks": [
@@ -197,6 +263,42 @@
       "tier": "ok",
       "what": "Collects SMART telemetry and checks offline Windows Maps updates.",
       "why": "Pure telemetry and unused offline maps polling."
+    },
+    {
+      "id": "tsk_appexp_extra",
+      "match_any": ["SdbinstMergeDbTask", "ProgramDataUpdater", "StartupAppTask"],
+      "g": "telemetry",
+      "name": "Application Experience & ProgramData Telemetry Tasks",
+      "tier": "ok",
+      "what": "Background shim/compatibility inventory tasks under Application Experience.",
+      "why": "Reduces background disk inventory sweeps; compatibility tabs continue working normally."
+    },
+    {
+      "id": "tsk_winsat",
+      "match": "WinSAT",
+      "g": "disk",
+      "name": "WinSAT — Idle Hardware Assessment Task",
+      "tier": "ok",
+      "what": "Periodically benchmarks disk/graphics metrics when idle.",
+      "why": "Legacy Windows Experience Index profiler with zero benefit on SSDs."
+    },
+    {
+      "id": "tsk_pwreffic",
+      "match": "AnalyzeSystem",
+      "g": "telemetry",
+      "name": "Power Efficiency Diagnostics Background Analyzer",
+      "tier": "ok",
+      "what": "Runs hidden powercfg energy tracing telemetry schedules.",
+      "why": "Spidown measures power/sleep state directly on demand; background telemetry task is unnecessary."
+    },
+    {
+      "id": "tsk_familysafety",
+      "match_any": ["FamilySafetyMonitor", "FamilySafetyRefreshTask"],
+      "g": "telemetry",
+      "name": "Microsoft Family Safety Telemetry Tasks",
+      "tier": "ok",
+      "what": "Scheduled activity monitoring & policy refresh tasks.",
+      "why": "Unused unless managing child accounts via Microsoft Family."
     }
   ],
   "tweaks": [
@@ -298,6 +400,77 @@
       "cmd_id": "fast_ui_animations",
       "cmd_preview": "reg add \"HKCU\\Control Panel\\Desktop\\WindowMetrics\" /v MinAnimate /t REG_SZ /d 0 /f\nreg add \"HKCU\\Control Panel\\Desktop\" /v MenuShowDelay /t REG_SZ /d 100 /f",
       "rev_preview": "reg add \"HKCU\\Control Panel\\Desktop\\WindowMetrics\" /v MinAnimate /t REG_SZ /d 1 /f\nreg add \"HKCU\\Control Panel\\Desktop\" /v MenuShowDelay /t REG_SZ /d 400 /f"
+    },
+    {
+      "id": "tw_ai_recall",
+      "g": "telemetry",
+      "type": "AI Policy",
+      "name": "Disable Windows 11 Recall Snapshots & AI Data Analysis Policy",
+      "tier": "ok",
+      "needs_admin": true,
+      "what": "Sets DisableAIDataAnalysis=1 and AllowRecallEnablement=0 under WindowsAI Group Policy.",
+      "why": "Blocks Windows Recall screen snapshot indexing and OS-wide AI content capture across future updates.",
+      "check_reg": ["HKLM", "SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI", "DisableAIDataAnalysis", 1],
+      "cmd_id": "disable_ai_recall",
+      "cmd_preview": "reg add \"HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI\" /v DisableAIDataAnalysis /t REG_DWORD /d 1 /f\nreg add \"HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI\" /v AllowRecallEnablement /t REG_DWORD /d 0 /f",
+      "rev_preview": "reg delete \"HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI\" /v DisableAIDataAnalysis /f"
+    },
+    {
+      "id": "tw_explorer_ads",
+      "g": "telemetry",
+      "type": "Registry",
+      "name": "Disable Explorer Sync Ads, Settings Suggestions & Lockscreen Tips",
+      "tier": "ok",
+      "needs_admin": false,
+      "what": "Sets ShowSyncProviderNotifications=0 and disables Lockscreen/Settings ContentDeliveryManager ad slots.",
+      "why": "Keeps File Explorer and Settings free of OneDrive upsell banners and promoted tips (zero UAC).",
+      "check_reg": ["HKCU", "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "ShowSyncProviderNotifications", 0],
+      "cmd_id": "disable_explorer_ads",
+      "cmd_preview": "reg add \"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\" /v ShowSyncProviderNotifications /t REG_DWORD /d 0 /f",
+      "rev_preview": "reg add \"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\" /v ShowSyncProviderNotifications /t REG_DWORD /d 1 /f"
+    },
+    {
+      "id": "tw_edge_sidebar",
+      "g": "telemetry",
+      "type": "Policy",
+      "name": "Disable Edge Sidebar, Shopping Assistant & Diagnostic Telemetry",
+      "tier": "ok",
+      "needs_admin": true,
+      "what": "Sets HubsSidebarEnabled=0, EdgeShoppingAssistantEnabled=0, EdgeCollectionsEnabled=0 & DiagnosticData=0.",
+      "why": "Eliminates Edge Copilot sidebar, shopping coupon trackers, and telemetry hooks cleanly.",
+      "check_reg": ["HKLM", "SOFTWARE\\Policies\\Microsoft\\Edge", "HubsSidebarEnabled", 0],
+      "cmd_id": "disable_edge_sidebar_shopping",
+      "cmd_preview": "reg add \"HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge\" /v HubsSidebarEnabled /t REG_DWORD /d 0 /f\nreg add \"HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge\" /v EdgeShoppingAssistantEnabled /t REG_DWORD /d 0 /f",
+      "rev_preview": "reg delete \"HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge\" /v HubsSidebarEnabled /f"
+    },
+    {
+      "id": "tw_onedrive_hide",
+      "g": "disk",
+      "type": "Explorer",
+      "name": "Unpin OneDrive From File Explorer Navigation Sidebar",
+      "tier": "warn",
+      "needs_admin": false,
+      "note": "Hides the OneDrive icon from Explorer sidebar without uninstalling files.",
+      "what": "Sets System.IsPinnedToNameSpaceTree=0 on the OneDrive Shell CLSID {018D5C66-...}.",
+      "why": "Cleans File Explorer navigation cleanly with zero UAC prompt.",
+      "check_reg": ["HKCU", "Software\\Classes\\CLSID\\{018D5C66-4533-4307-9B53-224DE2ED1FE6}", "System.IsPinnedToNameSpaceTree", 0],
+      "cmd_id": "hide_onedrive_explorer",
+      "cmd_preview": "reg add \"HKCU\\Software\\Classes\\CLSID\\{018D5C66-4533-4307-9B53-224DE2ED1FE6}\" /v System.IsPinnedToNameSpaceTree /t REG_DWORD /d 0 /f",
+      "rev_preview": "reg add \"HKCU\\Software\\Classes\\CLSID\\{018D5C66-4533-4307-9B53-224DE2ED1FE6}\" /v System.IsPinnedToNameSpaceTree /t REG_DWORD /d 1 /f"
+    },
+    {
+      "id": "tw_onedrive_purge",
+      "g": "disk",
+      "type": "OneDrive",
+      "name": "Uninstall Microsoft OneDrive & Block Cloud Sync Policy",
+      "tier": "warn",
+      "needs_admin": true,
+      "note": "Only remove if you do not store Desktop/Documents inside OneDrive cloud sync.",
+      "what": "Stops OneDrive.exe, executes OneDriveSetup.exe /uninstall, sets DisableFileSyncNGSC=1, and unpins Explorer sidebar.",
+      "why": "Eliminates persistent cloud sync background polling while keeping local OneDrive folder intact.",
+      "cmd_id": "uninstall_onedrive",
+      "cmd_preview": "taskkill /F /IM OneDrive.exe 2>$null\nC:\\Windows\\System32\\OneDriveSetup.exe /uninstall\nreg add \"HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\OneDrive\" /v DisableFileSyncNGSC /t REG_DWORD /d 1 /f",
+      "rev_preview": "reg delete \"HKLM\\SOFTWARE\\Policies\\Microsoft\\OneDrive\" /v DisableFileSyncNGSC /f\nC:\\Windows\\System32\\OneDriveSetup.exe"
     }
   ],
   "protected": [

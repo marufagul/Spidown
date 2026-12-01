@@ -179,6 +179,14 @@ def _build_item_commands(iid, act, use_recycle, deprovision_appx=False):
         app.append(f"Remove-ItemProperty -Path {_ps_quote(reg_root)} -Name {qn} -ErrorAction SilentlyContinue")
         rev.append(f"New-ItemProperty -Path {_ps_quote(reg_root)} -Name {qn} -Value {qv} -PropertyType String -Force | Out-Null")
 
+    elif kind == "remove_startup_shortcut":
+        qp = _ps_quote(act["path"])
+        if use_recycle:
+            app.append(f"if (Test-Path -LiteralPath {qp}) {{ try {{ [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile({qp}, 'OnlyErrorDialogs', 'SendToRecycleBin') }} catch {{ Remove-Item -LiteralPath {qp} -Force -ErrorAction SilentlyContinue }} }}")
+            rev.append(f"# Startup shortcut '{act['path']}' moved to Windows Recycle Bin.")
+        else:
+            app.append(f"if (Test-Path -LiteralPath {qp}) {{ Remove-Item -LiteralPath {qp} -Force -ErrorAction SilentlyContinue }}")
+
     elif kind == "system_tweak":
         cid = act.get("cmd_id", "")
         if cid == "disable_cdm_ads":
@@ -244,6 +252,58 @@ def _build_item_commands(iid, act, use_recycle, deprovision_appx=False):
         elif cid == "disable_hibernate":
             app.append("powercfg /hibernate off")
             rev.append("powercfg /hibernate on")
+        elif cid == "disable_ai_recall":
+            app.extend([
+                "New-Item -Path 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI' -Force | Out-Null",
+                "Set-ItemProperty -Path 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI' -Name 'DisableAIDataAnalysis' -Value 1 -Type DWord",
+                "Set-ItemProperty -Path 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI' -Name 'AllowRecallEnablement' -Value 0 -Type DWord",
+                "New-Item -Path 'HKCU:\\Software\\Policies\\Microsoft\\Windows\\WindowsAI' -Force | Out-Null",
+                "Set-ItemProperty -Path 'HKCU:\\Software\\Policies\\Microsoft\\Windows\\WindowsAI' -Name 'DisableAIDataAnalysis' -Value 1 -Type DWord",
+            ])
+            rev.extend([
+                "Remove-ItemProperty -Path 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI' -Name 'DisableAIDataAnalysis','AllowRecallEnablement' -ErrorAction SilentlyContinue",
+                "Remove-ItemProperty -Path 'HKCU:\\Software\\Policies\\Microsoft\\Windows\\WindowsAI' -Name 'DisableAIDataAnalysis' -ErrorAction SilentlyContinue",
+            ])
+        elif cid == "disable_explorer_ads":
+            app.extend([
+                "Set-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced' -Name 'ShowSyncProviderNotifications' -Value 0 -Type DWord -ErrorAction SilentlyContinue",
+                "$cdm = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager'",
+                "New-Item -Path $cdm -Force | Out-Null",
+                "foreach ($k in @('RotatingLockScreenOverlayEnabled','SubscribedContent-338387Enabled','SubscribedContent-353694Enabled','SubscribedContent-353696Enabled')) {",
+                "  Set-ItemProperty -Path $cdm -Name $k -Value 0 -Type DWord -ErrorAction SilentlyContinue",
+                "}",
+            ])
+            rev.append("Set-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced' -Name 'ShowSyncProviderNotifications' -Value 1 -Type DWord -ErrorAction SilentlyContinue")
+        elif cid == "disable_edge_sidebar_shopping":
+            app.extend([
+                "New-Item -Path 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge' -Force | Out-Null",
+                "Set-ItemProperty -Path 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge' -Name 'HubsSidebarEnabled' -Value 0 -Type DWord",
+                "Set-ItemProperty -Path 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge' -Name 'EdgeShoppingAssistantEnabled' -Value 0 -Type DWord",
+                "Set-ItemProperty -Path 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge' -Name 'EdgeCollectionsEnabled' -Value 0 -Type DWord",
+                "Set-ItemProperty -Path 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge' -Name 'DiagnosticData' -Value 0 -Type DWord",
+            ])
+            rev.append("Remove-ItemProperty -Path 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge' -Name 'HubsSidebarEnabled','EdgeShoppingAssistantEnabled','EdgeCollectionsEnabled','DiagnosticData' -ErrorAction SilentlyContinue")
+        elif cid == "hide_onedrive_explorer":
+            app.extend([
+                "New-Item -Path 'HKCU:\\Software\\Classes\\CLSID\\{018D5C66-4533-4307-9B53-224DE2ED1FE6}' -Force | Out-Null",
+                "Set-ItemProperty -Path 'HKCU:\\Software\\Classes\\CLSID\\{018D5C66-4533-4307-9B53-224DE2ED1FE6}' -Name 'System.IsPinnedToNameSpaceTree' -Value 0 -Type DWord",
+            ])
+            rev.append("Set-ItemProperty -Path 'HKCU:\\Software\\Classes\\CLSID\\{018D5C66-4533-4307-9B53-224DE2ED1FE6}' -Name 'System.IsPinnedToNameSpaceTree' -Value 1 -Type DWord -ErrorAction SilentlyContinue")
+        elif cid == "uninstall_onedrive":
+            app.extend([
+                "taskkill /F /IM OneDrive.exe /T 2>$null | Out-Null",
+                "foreach ($od in @(\"$env:SystemRoot\\System32\\OneDriveSetup.exe\", \"$env:SystemRoot\\SysWOW64\\OneDriveSetup.exe\")) {",
+                "  if (Test-Path -LiteralPath $od) { Start-Process -FilePath $od -ArgumentList '/uninstall' -Wait -WindowStyle Hidden -ErrorAction SilentlyContinue; break }",
+                "}",
+                "New-Item -Path 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\OneDrive' -Force | Out-Null",
+                "Set-ItemProperty -Path 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\OneDrive' -Name 'DisableFileSyncNGSC' -Value 1 -Type DWord",
+                "New-Item -Path 'HKCU:\\Software\\Classes\\CLSID\\{018D5C66-4533-4307-9B53-224DE2ED1FE6}' -Force | Out-Null",
+                "Set-ItemProperty -Path 'HKCU:\\Software\\Classes\\CLSID\\{018D5C66-4533-4307-9B53-224DE2ED1FE6}' -Name 'System.IsPinnedToNameSpaceTree' -Value 0 -Type DWord",
+            ])
+            rev.extend([
+                "Remove-ItemProperty -Path 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\OneDrive' -Name 'DisableFileSyncNGSC' -ErrorAction SilentlyContinue",
+                "Set-ItemProperty -Path 'HKCU:\\Software\\Classes\\CLSID\\{018D5C66-4533-4307-9B53-224DE2ED1FE6}' -Name 'System.IsPinnedToNameSpaceTree' -Value 1 -Type DWord -ErrorAction SilentlyContinue",
+            ])
 
     elif kind == "remove_appx":
         qpkg = _ps_quote(act["pkg_name"])

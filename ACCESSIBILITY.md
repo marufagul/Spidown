@@ -11,9 +11,9 @@
 - **Color Contrast & Dual Themes:** Both Dark and Light themes use a high-contrast slate palette pairing clear primary foreground text against solid, non-translucent surfaces (avoiding low-contrast blurred glass panels).
 - **Color Never Stands Alone:** Safety tiers combine distinct dot colors with explicit readable text labels (`Safe`, `Caution`, `Protected`, `Read-Only`) and explicit lock/eye icons.
 - **Clean Screen Reader Semantics (Zero Emoji Clutter):** Navigation, status badges, and buttons use inline monochrome `<svg>` icons instead of status-glyph emojis, avoiding noisy or inconsistent assistive readout across screen readers.
-- **Keyboard Focus & Escape Handling:** Interactive controls expose `:focus-visible` focus rings (`2px` cobalt outline), and pressing `Esc` dismisses the Command Inspector drawer, Script Preview modal, and Apply Confirmation modal.
+- **Keyboard Focus, Focus Trapping & Escape Handling:** Interactive controls expose `:focus-visible` focus rings (`2px` accent outline). Opening `#drawer`, `#previewModal`, `#insightsModal`, or `#applyModal` moves focus inside the dialog, traps `Tab`/`Shift+Tab` cycling cleanly within the active dialog, closes on `Esc`, and restores keyboard focus to the triggering element.
 - **Tab Alignment & Motion Safety:** Disk (`GB`), Memory (`MB`), and count columns use `font-variant-numeric: tabular-nums` so numbers stay aligned cleanly under zoom, and `@media (prefers-reduced-motion: reduce)` honors Windows reduced-motion settings automatically.
-- **Dialog & Live Announcements:** Modals and drawers expose `role="dialog"` + `aria-modal="true"`, and live selection counts and toast status notifications announce via `aria-live="polite"`.
+- **Dialog, Tree & Live Announcements:** Modals and drawers expose `role="dialog"` + `aria-modal="true"`, process-tree disclosure toggles dynamically maintain `aria-expanded="true|false"`, and live selection counts and toast notifications announce via `aria-live="polite"`.
 - **No Unsolicited Audio, Flashing, or CDN Blocks:** All styles and icons render offline cleanly without flashing transitions or external asset stalls.
 
 ---
@@ -28,12 +28,12 @@ The Spidown dashboard is built for and verified with:
 
 ---
 
-## Known Limitations & Active Improvements
+## Known Limitations & Continuous Testing
 
-We actively track accessibility gaps so contributors know what still needs improvement:
+We continue testing edge-case assistive-technology behavior across Windows builds and browser updates:
 
-1. **Modal & Drawer Focus Trapping:** Opening `#drawer`, `#previewModal`, `#insightsModal`, or `#applyModal` currently exposes dialog semantics and `Esc` dismissal, while full programmatic keyboard `Tab` focus trapping and automatic focus return are tracked for `v0.2`.
-2. **Expanded Tree & Custom Switch Semantics:** Adding `aria-expanded` on process-tree collapse buttons and ensuring screen reader virtual cursor parity across nested tree disclosures *(tracked for `v0.2`)*.
+1. **Nested Scrollable Code Blocks:** Very long PowerShell script previews (`#prevCode`) inside `#previewModal` rely on standard keyboard arrow/PageDown scrolling once focused or inspected via the drawer.
+2. **Screen Reader Re-Audits:** Ongoing manual NVDA & Windows Narrator passes for newly added **Power & Hidden**, **Tuning Profiles**, and **Apply Confirmation** switches.
 
 ---
 

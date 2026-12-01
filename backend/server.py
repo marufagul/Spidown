@@ -5,6 +5,8 @@ Spidown Localhost Bridge Server (127.0.0.1 Only).
 - Auto-opens Edge or Chrome in sleek `--app` mode with zero terminal clutter.
 """
 
+import argparse
+from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
@@ -27,6 +29,7 @@ from backend.mcp_server import MCP_PROTOCOL_VERSION, MCP_TOOLS, SERVER_INFO, han
 
 UI_PATH = os.path.join(ROOT_DIR, "ui", "index.html")
 PREFS_PATH = os.path.join(LOGS_DIR, "spidown_prefs.json")
+BASELINE_PATH = os.path.join(LOGS_DIR, "Spidown_Baseline.json")
 SESSION_TOKEN = secrets.token_urlsafe(32)
 MCP_TOKEN = secrets.token_urlsafe(24)
 MCP_SESSION_ID = secrets.token_hex(16)
@@ -77,6 +80,63 @@ def _save_prefs(updates):
         with open(PREFS_PATH, "w", encoding="utf-8") as f:
             json.dump(cur, f, indent=2)
         return cur
+
+
+def _snapshot_metrics(scan_data):
+    m = scan_data.get("meta", {})
+    items = scan_data.get("items", [])
+    ram = m.get("ram", {})
+    disk = m.get("disk", {})
+    cnts = m.get("counts", {})
+    return {
+        "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M"),
+        "hostname": m.get("hostname", ""),
+        "health_score": m.get("health_score", 0),
+        "disk_free_gb": float(disk.get("free_gb", 0)),
+        "ram_used_mb": round(float(ram.get("used_gb", 0)) * 1024),
+        "processes": int(cnts.get("processes", 0)),
+        "tasks": int(cnts.get("tasks", 0)),
+        "appx": int(cnts.get("appx", 0)),
+        "reclaimable_disk_gb": round(sum(i.get("size", 0) for i in items if not i.get("locked") and i.get("tier") != "info"), 2),
+        "reclaimable_ram_mb": int(sum(i.get("ram", 0) for i in items if not i.get("locked") and i.get("tier") != "info")),
+    }
+
+
+def _load_baseline():
+    with PREFS_LOCK:
+        if os.path.exists(BASELINE_PATH):
+            try:
+                with open(BASELINE_PATH, "r", encoding="utf-8") as f:
+                    return json.load(f)
+            except Exception:
+                pass
+    return None
+
+
+def _save_baseline(scan_data):
+    snap = _snapshot_metrics(scan_data)
+    with PREFS_LOCK:
+        os.makedirs(LOGS_DIR, exist_ok=True)
+        with open(BASELINE_PATH, "w", encoding="utf-8") as f:
+            json.dump(snap, f, indent=2)
+    return snap
+
+
+def _snapshot_diff(scan_data, base):
+    if not base:
+        return None
+    cur = _snapshot_metrics(scan_data)
+    return {
+        "baseline": base,
+        "current": cur,
+        "delta": {
+            "disk_free_gb": round(cur["disk_free_gb"] - float(base.get("disk_free_gb", 0)), 2),
+            "ram_used_mb": int(cur["ram_used_mb"] - int(base.get("ram_used_mb", 0))),
+            "processes": int(cur["processes"] - int(base.get("processes", 0))),
+            "tasks": int(cur["tasks"] - int(base.get("tasks", 0))),
+            "health_score": int(cur["health_score"] - int(base.get("health_score", 0))),
+        },
+    }
 
 
 def get_scan(force=False):
@@ -210,6 +270,12 @@ class SpidownHandler(BaseHTTPRequestHandler):
             self._send_json(_load_prefs())
             return
 
+        if path == "/api/snapshot":
+            base = _load_baseline()
+            data = get_scan(force=False)
+            self._send_json({"has_baseline": base is not None, "diff": _snapshot_diff(data, base)})
+            return
+
         if path == "/api/apply/status":
             self._send_json(APPLY_MGR.get_status())
             return
@@ -269,6 +335,12 @@ class SpidownHandler(BaseHTTPRequestHandler):
 
         if path == "/api/prefs":
             self._send_json(_save_prefs(req))
+            return
+
+        if path == "/api/snapshot":
+            data = get_scan(force=False)
+            snap = _save_baseline(data)
+            self._send_json({"ok": True, "has_baseline": True, "diff": _snapshot_diff(data, snap)})
             return
 
         if path == "/api/action/open":
@@ -378,6 +450,30 @@ def _find_app_browser():
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Spidown Diagnostic-First Windows System Console")
+    parser.add_argument(
+        "--scan-json",
+        nargs="?",
+        const="-",
+        default=None,
+        help="Run headless read-only scan and write sanitized JSON to stdout ('-') or file path without starting the UI server.",
+    )
+    args = parser.parse_args()
+
+    if args.scan_json is not None:
+        data = _safe_ui_payload(run_full_scan())
+        out_txt = json.dumps(data, indent=2)
+        if args.scan_json == "-":
+            print(out_txt)
+        else:
+            parent = os.path.dirname(os.path.abspath(args.scan_json))
+            if parent:
+                os.makedirs(parent, exist_ok=True)
+            with open(args.scan_json, "w", encoding="utf-8") as f:
+                f.write(out_txt)
+            print(f"[+] Wrote headless Spidown scan JSON to {args.scan_json}")
+        return
+
     print("==========================================================")
     print("  Spidown v0.1.0 - Read-Only Windows Diagnostic Scanner")
     print("==========================================================")

@@ -148,9 +148,14 @@ if ($p1 -eq 1 -or $p2 -eq 1) { $gpoVal = 1 }
 $doMode = (Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization' -Name 'DODownloadMode').DODownloadMode
 
 $wuSvcs = @{}
+$wuAcls = @{}
 foreach ($ws in @('wuauserv','UsoSvc','WaaSMedicSvc')) {
     $wp = "HKLM:\SYSTEM\CurrentControlSet\Services\$ws"
-    if (Test-Path $wp) { $wuSvcs[$ws] = (Get-ItemProperty $wp -Name 'Start').Start }
+    if (Test-Path $wp) {
+        $wuSvcs[$ws] = (Get-ItemProperty $wp -Name 'Start').Start
+        $acc = (Get-Acl $wp).AccessToString
+        $wuAcls[$ws] = ($acc -match 'BUILTIN\\Administrators.*(FullControl|WriteKey)')
+    }
 }
 $wuAuPath = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU'
 $wuBasePath = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate'
@@ -161,6 +166,56 @@ $wuPol = [PSCustomObject]@{
     no_wu_net = (Get-ItemProperty $wuBasePath -Name 'DoNotConnectToWindowsUpdateInternetLocations').DoNotConnectToWindowsUpdateInternetLocations
     disable_access = (Get-ItemProperty $wuBasePath -Name 'DisableWindowsUpdateAccess').DisableWindowsUpdateAccess
     exclude_drivers = (Get-ItemProperty $wuBasePath -Name 'ExcludeWUDriversInQualityUpdates').ExcludeWUDriversInQualityUpdates
+}
+
+$volumes = @(Get-CimInstance Win32_LogicalDisk -Filter "DriveType=3" | ForEach-Object {
+    $tot = [math]::Round([double]$_.Size / 1GB, 1)
+    $free = [math]::Round([double]$_.FreeSpace / 1GB, 1)
+    [PSCustomObject]@{
+        drive = [string]$_.DeviceID
+        label = ([string]$_.VolumeName).Trim()
+        total_gb = $tot
+        free_gb = $free
+        pct = if ($tot -gt 0) { [int][math]::Round((($tot - $free) / $tot) * 100) } else { 0 }
+    }
+})
+
+$wsh = New-Object -ComObject WScript.Shell
+$startupFolder = @()
+foreach ($sf in @(
+    @{Scope='HKCU'; Dir="$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Startup"; Approved='HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder'},
+    @{Scope='HKLM'; Dir="$env:ProgramData\Microsoft\Windows\Start Menu\Programs\Startup"; Approved='HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder'}
+)) {
+    if (Test-Path $sf.Dir) {
+        $sfApp = if (Test-Path $sf.Approved) { Get-ItemProperty $sf.Approved } else { $null }
+        Get-ChildItem -LiteralPath $sf.Dir -File | Where-Object { $_.Name -ne 'desktop.ini' } | ForEach-Object {
+            $dis = $false
+            if ($sfApp -and $sfApp.PSObject.Properties[$_.Name]) {
+                $b = $sfApp.PSObject.Properties[$_.Name].Value
+                if ($b -is [byte[]] -and $b.Length -gt 0 -and ($b[0] -eq 3 -or $b[0] -eq 7)) { $dis = $true }
+            }
+            $tgt = ''
+            if ($_.Extension -eq '.lnk') {
+                try { $tgt = [string]($wsh.CreateShortcut($_.FullName).TargetPath) } catch {}
+            }
+            $startupFolder += [PSCustomObject]@{
+                Scope = $sf.Scope
+                Name = $_.Name
+                Path = $_.FullName
+                Target = $tgt
+                Disabled = $dis
+            }
+        }
+    }
+}
+
+$odSetup = @("$env:SystemRoot\System32\OneDriveSetup.exe","$env:SystemRoot\SysWOW64\OneDriveSetup.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+$odReg = Get-ItemProperty 'HKCU:\Software\Microsoft\OneDrive'
+$odPol = (Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\OneDrive' -Name 'DisableFileSyncNGSC').DisableFileSyncNGSC
+$onedrive = [PSCustomObject]@{
+    installed = [bool]($odReg.UserFolder -or $odReg.CurrentVersionPath -or (Get-Process OneDrive))
+    setup_path = [string]$odSetup
+    policy_blocked = ($odPol -eq 1)
 }
 
 $lastBootIso = if ($os.LastBootUpTime) { $os.LastBootUpTime.ToString('yyyy-MM-ddTHH:mm:ss') } else { '' }
@@ -180,6 +235,7 @@ $payload = [PSCustomObject]@{
         power_plan = $scheme
         power_plan_guid = $schemeGuid
     }
+    volumes = $volumes
     processes = $procs
     services = $svcs
     tasks = $tasks
@@ -187,9 +243,12 @@ $payload = [PSCustomObject]@{
     start_apps = $startApps
     uninstall = $uninstall
     run_keys = $runKeys
+    startup_folder = $startupFolder
+    onedrive = $onedrive
     gpo_locked = ($gpoVal -eq 1)
     do_mode = $doMode
     wu_svcs = $wuSvcs
+    wu_acls = $wuAcls
     wu_pol = $wuPol
 }
 $payload | ConvertTo-Json -Depth 4 -Compress
@@ -338,7 +397,9 @@ def _append_windows_update_items(raw, svc_map, tasks, items, action_map):
         }
 
     running_list = [sn for sn in tracked if (svc_map.get(sn.lower()) or {}).get("Status", "").lower() == "running"]
-    live_note = f"Currently active: {', '.join(running_list) if running_list else 'Ready'}"
+    wu_acls = raw.get("wu_acls") or {}
+    acl_note = " | ACL check: WaaSMedicSvc locked by TrustedInstaller" if wu_acls.get("WaaSMedicSvc") is False else ""
+    live_note = f"Currently active: {', '.join(running_list) if running_list else 'Ready'}{acl_note}"
     items.append({
         "id": "upd_disable_perm",
         "tab": "svc",
@@ -628,6 +689,50 @@ def run_full_scan():
                 "name": rule["name"],
             }
 
+    # Multi-volume secondary fixed-drive safe dev caches (e.g. D:\.pnpm-store, D:\.cargo)
+    sec_volumes = [v for v in (raw.get("volumes") or []) if (v.get("drive") or "").upper() != "C:"]
+    for vol in sec_volumes:
+        drv = vol.get("drive") or ""
+        if not drv:
+            continue
+        for sub_name, label, what_txt in (
+            (".pnpm-store", "pnpm Store Cache", "Content-addressable pnpm package store on secondary volume."),
+            (".cargo", "Rust Cargo Cache", "Cargo crate cache stored on secondary volume."),
+            (".gradle", "Gradle Cache", "Gradle dependency cache stored on secondary volume."),
+        ):
+            vpath = os.path.join(drv + "\\", sub_name)
+            if not os.path.exists(vpath):
+                continue
+            known_cache_roots.add(os.path.normpath(vpath).lower())
+            sz, _ = _dir_size_bytes(vpath, max_seconds=1.2)
+            size_gb = round(sz / (1024 ** 3), 2)
+            if size_gb >= 0.02:
+                vid = f"dev_{drv[0].lower()}_{sub_name.strip('.').replace('-', '_')}"
+                items.append({
+                    "id": vid,
+                    "tab": "junk",
+                    "g": "dev",
+                    "name": f"{label} ({drv})",
+                    "path": vpath,
+                    "size": size_gb,
+                    "tier": "warn",
+                    "sel": False,
+                    "needs_admin": False,
+                    "evid": f"Secondary volume {drv} · regenerates on install",
+                    "what": what_txt,
+                    "why": "Detected automatically on secondary fixed volume; review before clearing if working offline.",
+                    "cmd": f'Remove-Item -LiteralPath "{vpath}\\*" -Recurse -Force -ErrorAction SilentlyContinue',
+                    "rev": "# Regenerates automatically on next package install",
+                })
+                action_map[vid] = {
+                    "kind": "clean_cache_dirs",
+                    "paths": [vpath],
+                    "needs_admin": False,
+                    "locked": False,
+                    "tier": "warn",
+                    "name": f"{label} ({drv})",
+                }
+
     for rule in junk_rules["system_caches"]:
         raw_paths = rule.get("paths") or [rule["path"]]
         exp_paths = [os.path.expandvars(p) for p in raw_paths]
@@ -735,6 +840,13 @@ def run_full_scan():
         (os.path.expandvars(r"%LOCALAPPDATA%"), False, protected_ad),
         (os.path.expandvars(r"%APPDATA%"), False, protected_ad),
     ]
+    for vol in sec_volumes:
+        drv = vol.get("drive") or ""
+        if drv:
+            for sub in ("Program Files", "Program Files (x86)", "Apps"):
+                sp = os.path.join(drv + "\\", sub)
+                if os.path.exists(sp):
+                    scan_roots.append((sp, False, protected_pf))
 
     orphan_idx = 0
     seen_orphan_paths = set()
@@ -1103,9 +1215,63 @@ def run_full_scan():
             "name": disp_name,
         }
 
+    # Shell Startup Folder shortcuts (.lnk / files + StartupApproved\StartupFolder)
+    sf_idx = 0
+    for sf in raw.get("startup_folder") or []:
+        if sf.get("Disabled"):
+            continue
+        sf_path = sf.get("Path") or ""
+        sf_name = sf.get("Name") or ""
+        sf_scope = sf.get("Scope") or "HKCU"
+        sf_tgt = sf.get("Target") or ""
+        if not sf_path or not os.path.exists(sf_path):
+            continue
+        is_broken = bool(sf_tgt) and not os.path.exists(sf_tgt)
+        sf_idx += 1
+        sfid = f"stf_{sf_idx}"
+        tier = "ok" if is_broken else "warn"
+        disp = f"{sf_name} (Broken Startup shortcut)" if is_broken else f"{sf_name} ({sf_scope} Startup Folder)"
+        items.append({
+            "id": sfid,
+            "tab": "svc",
+            "g": "startup",
+            "type": "Startup Folder",
+            "name": disp,
+            "tier": tier,
+            "sel": is_broken,
+            "needs_admin": sf_scope == "HKLM",
+            "note": f"Target missing: {sf_tgt}" if is_broken else f"Shortcut: {sf_path}",
+            "what": f"Startup Folder shortcut launching `{sf_tgt or sf_name}` at Windows logon.",
+            "why": "Moves shortcut safely to Recycle Bin instead of permanently deleting.",
+            "cmd": f'Remove-Item -LiteralPath "{sf_path}" -Force',
+            "rev": "# Restorable from Windows Recycle Bin",
+        })
+        action_map[sfid] = {
+            "kind": "remove_startup_shortcut",
+            "path": sf_path,
+            "needs_admin": sf_scope == "HKLM",
+            "locked": False,
+            "tier": tier,
+            "name": disp,
+        }
+
+    od_info = raw.get("onedrive") or {}
+    edge_installed_any = any(
+        os.path.exists(os.path.expandvars(p))
+        for p in (
+            r"%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe",
+            r"%ProgramFiles%\Microsoft\Edge\Application\msedge.exe",
+        )
+    )
+
     # Registry / System tweaks (only surface if not already configured)
     import winreg
     for tw in svc_rules["tweaks"]:
+        if tw["id"] == "tw_edge_sidebar" and not edge_installed_any:
+            continue
+        if tw["id"] == "tw_onedrive_purge":
+            if not od_info.get("installed") or od_info.get("policy_blocked") or not od_info.get("setup_path"):
+                continue
         if tw["id"] == "tw_hibernate":
             hiber_path = r"C:\hiberfil.sys"
             if not os.path.exists(hiber_path):
@@ -1379,6 +1545,7 @@ def run_full_scan():
                 "free_gb": free_gb,
                 "pct": round(used_gb / max(total_gb, 1) * 100),
             },
+            "volumes": raw.get("volumes") or [],
             "ram": {
                 "total_gb": total_ram_gb,
                 "used_gb": used_ram_gb,

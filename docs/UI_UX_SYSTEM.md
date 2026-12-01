@@ -82,6 +82,12 @@ Persists non-sensitive UI preferences (`hide_insights_modal`, `hide_mcp_ip`) ins
 ### `POST /api/action/open` (Requires `X-Spidown-Token` Header)
 Executes strictly allowlisted non-destructive local utilities (`graphics_settings`, `power_options`, `battery_report`, `sleep_study`).
 
+### `GET /api/snapshot` & `POST /api/snapshot` (Requires `X-Spidown-Token` Header)
+Saves (`POST`) and compares (`GET`) before/after baseline snapshots inside `Spidown/logs/Spidown_Baseline.json` (returning delta free disk GB, RAM MB, tasks, processes, and health score).
+
+### Headless CLI Export (`python backend/server.py --scan-json [path]`)
+Runs the read-only sweep without opening a web server or browser and prints sanitized JSON to stdout (`-`) or writes cleanly to the specified file path.
+
 ### `POST /api/preview` (Requires `X-Spidown-Token` Header)
 Accepts selected `ids` and options (`gpo_lock`, `deprovision_appx`, `restore_point`, `recycle_bin`), validates against the allowlist, and returns the exact combined `apply_script`, `revert_script`, `needs_admin`, and `count` without modifying the system.
 
