@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spidown — Diagnostic-First Windows 11 &amp; 10 Debloater, Power Profiler &amp; MCP Server</title>
+<meta name="description" content="Spidown is an open-source, zero-binary Windows 11/10 diagnostic analyzer and debloater. Measure leftover AppData orphans, parent-child WebView2 RAM trees, Modern Standby S0 sleep shields, dual-GPU D0/D3 states, Windows Update policies, and Store bloatware before previewing PowerShell commands.">
+<meta name="keywords" content="Spidown, Windows 11 debloater, Windows 10 debloater, PowerShell cleanup, Modern Standby S0 battery drain fix, dual-GPU D3 0W monitor, Windows Update disabler, Store bloatware removal, AppData orphan finder, MCP server Windows diagnostics">
+<meta name="author" content="marufagul">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://marufagul.github.io/Spidown/">
+<link rel="alternate" type="text/markdown" title="llms.txt" href="https://marufagul.github.io/Spidown/llms.txt">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Spidown">
+<meta property="og:title" content="Spidown — Measure Your Windows PC Before Changing a Single Byte">
+<meta property="og:description" content="Zero-EXE, diagnostic-first Windows 10/11 system console with full PowerShell preview, automatic Restore Point rollback, Power/GPU telemetry, and a built-in read-only MCP server.">
+<meta property="og:url" content="https://marufagul.github.io/Spidown/">
+<meta property="og:image" content="https://marufagul.github.io/Spidown/images/power-hidden-console.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Spidown — Diagnostic-First Windows 11/10 Console &amp; MCP Server">
+<meta name="twitter:description" content="Audits Disk orphans, WebView2 RAM trees, S0 Modern Standby, GPU D3 states, Windows Update policies &amp; Store bloat before applying changes.">
+<meta name="twitter:image" content="https://marufagul.github.io/Spidown/images/power-hidden-console.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "name": "Spidown",
+      "alternateName": "Spidown Windows Diagnostic Console",
+      "operatingSystem": "Windows 10, Windows 11",
+      "applicationCategory": "UtilitiesApplication",
+      "license": "https://opensource.org/licenses/MIT",
+      "softwareVersion": "0.1.0",
+      "codeRepository": "https://github.com/marufagul/Spidown",
+      "url": "https://marufagul.github.io/Spidown/",
+      "description": "Open-source plain-text Windows 10/11 diagnostic analyzer, debloater, Modern Standby S0 & Dual-GPU profiler, Windows Update controller, and built-in read-only MCP server.",
+      "author": {
+        "@type": "Person",
+        "name": "marufagul",
+        "url": "https://github.com/marufagul"
+      },
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "featureList": [
+        "100% read-only diagnostics with zero UAC prompt required to scan",
+        "Parent-to-child Win32_Process WebView2 RAM attribution",
+        "Modern Standby S0 lid-close Hibernate shield & battery health XML telemetry",
+        "Zero-wake Dual-GPU DEVPKEY_Device_PowerData D0/D3 idle verification",
+        "60+ preinstalled Windows/OEM Store bloatware rules + dynamic discovery + OS de-provisioning",
+        "Permanent Windows Update lockdown & auto-restart policy guard with full snapshot rollback",
+        "Built-in read-only Streamable HTTP MCP server (6 tools, 4 resources)"
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Is Spidown related to Linux HDD spindown scripts?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Spidown (S-p-i-d-o-w-n) is a Windows 10 and Windows 11 system analyzer, debloater, power/GPU profiler, and read-only MCP server hosted at github.com/marufagul/Spidown. It is unrelated to Linux hard-drive spindown utilities."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does Spidown need Administrator access just to inspect a laptop?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Running Spidown, auditing orphaned folders, reading battery wear XML, checking Modern Standby S0 sleep policies, verifying GPU D3 idle states, and hosting the local read-only MCP server run cleanly as a Standard User with zero UAC prompt."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can Spidown disable Windows Update and remove preinstalled Store apps safely?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Spidown provides both a gentle policy-only auto-reboot guard and persistent Windows Update lockdown across wuauserv, UsoSvc, WaaSMedicSvc, Update tasks, and Group Policy with exact prior Start value snapshot rollback in Revert_Changes.ps1. It also detects 60+ preinstalled/OEM bloatware packages plus dynamic Store apps and supports optional OS de-provisioning."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<style>
+:root{
+  --bg:#090b0e;--surface:#11151b;--sunken:#0c0f14;--border:#1f2732;--border-strong:#2f3948;
+  --text:#f1f5f9;--text-2:#9ca9ba;--text-3:#68778c;--accent:#3b89ff;--accent-strong:#1d6de8;
+  --accent-soft:rgba(59,137,255,.11);--ok:#24c878;--warn:#f0a32a;
+  --mono:'Cascadia Mono','Cascadia Code',Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:'Segoe UI Variable Display','Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;
+  line-height:1.55;-webkit-font-smoothing:antialiased;
+}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+header{
+  border-bottom:1px solid var(--border);background:var(--sunken);
+  position:sticky;top:0;z-index:20;
+}
+.nav-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0;flex-wrap:wrap;
+}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;color:var(--text);text-decoration:none}
+.brand:hover{text-decoration:none}
+.brand-box{
+  width:30px;height:30px;border-radius:7px;background:var(--accent-strong);
+  display:grid;place-items:center;color:#fff;font-size:13px;font-weight:750;
+}
+.nav-links{display:flex;align-items:center;gap:18px;font-size:13.5px;color:var(--text-2);flex-wrap:wrap}
+.nav-links a{color:var(--text-2)}
+.nav-links a:hover{color:var(--text)}
+.btn{
+  display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:7px;
+  font-weight:600;font-size:13.5px;border:1px solid var(--border-strong);color:var(--text);
+  background:var(--surface);cursor:pointer;text-decoration:none;
+}
+.btn:hover{background:#171d26;text-decoration:none}
+.btn-primary{background:var(--accent-strong);border-color:var(--accent-strong);color:#fff}
+.btn-primary:hover{background:var(--accent)}
+
+.hero{padding:52px 0 42px;border-bottom:1px solid var(--border)}
+.kicker{
+  display:inline-block;font-size:12px;font-weight:600;color:var(--ok);
+  background:rgba(36,200,120,.1);border:1px solid rgba(36,200,120,.28);
+  padding:3px 10px;border-radius:4px;margin-bottom:14px;
+}
+h1{font-size:clamp(30px,4.5vw,44px);line-height:1.12;letter-spacing:-.03em;max-width:820px;margin-bottom:14px}
+.lead{font-size:17px;color:var(--text-2);max-width:740px;margin-bottom:24px}
+.cta-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:24px}
+.cli-box{
+  display:inline-flex;align-items:center;gap:10px;background:var(--sunken);
+  border:1px solid var(--border-strong);border-radius:7px;padding:8px 12px;
+  font-family:var(--mono);font-size:12.5px;color:#bfdbfe;
+}
+.cli-box button{
+  background:var(--surface);border:1px solid var(--border-strong);color:var(--text);
+  padding:4px 9px;border-radius:5px;font-size:11.5px;font-family:inherit;cursor:pointer;
+}
+.hero-shot{
+  margin-top:24px;border:1px solid var(--border-strong);border-radius:10px;overflow:hidden;background:var(--sunken);
+}
+.hero-shot img{display:block;width:100%;height:auto}
+
+.band{padding:44px 0;border-bottom:1px solid var(--border)}
+.band h2{font-size:23px;letter-spacing:-.02em;margin-bottom:8px}
+.band-sub{color:var(--text-2);font-size:14.5px;margin-bottom:24px;max-width:740px}
+
+.grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.card{
+  background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:18px;
+}
+.card h3{font-size:15.5px;margin-bottom:6px;color:var(--text)}
+.card p{font-size:13.5px;color:var(--text-2)}
+.shot-card{background:var(--surface);border:1px solid var(--border);border-radius:9px;overflow:hidden}
+.shot-card .cap{padding:14px 16px;border-bottom:1px solid var(--border)}
+.shot-card .cap b{font-size:14px;display:block;margin-bottom:3px}
+.shot-card .cap span{font-size:12.5px;color:var(--text-2)}
+.shot-card img{display:block;width:100%;height:auto}
+
+table{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--border);border-radius:9px;overflow:hidden;font-size:13.5px}
+th,td{padding:12px 14px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}
+th{background:var(--sunken);color:var(--text-2);font-weight:650}
+tr:last-child td{border-bottom:none}
+code{font-family:var(--mono);font-size:12px;color:#bfdbfe;background:var(--sunken);padding:2px 5px;border-radius:4px}
+pre{
+  background:var(--sunken);border:1px solid var(--border-strong);border-radius:8px;padding:14px 16px;
+  font-family:var(--mono);font-size:12.5px;color:#bfdbfe;overflow-x:auto;line-height:1.6;
+}
+.faq-list{display:flex;flex-direction:column;gap:12px}
+footer{padding:28px 0 42px;color:var(--text-3);font-size:13px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+
+@media (max-width:900px){
+  .grid-3,.grid-2{grid-template-columns:minmax(0,1fr)}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap nav-bar">
+    <a class="brand" href="#">
+      <span class="brand-box">S</span>
+      <span>Spidown</span>
+    </a>
+    <nav class="nav-links">
+      <a href="#features">Capabilities</a>
+      <a href="#gallery">Screenshots</a>
+      <a href="#privileges">Zero-UAC Model</a>
+      <a href="#mcp">MCP Server</a>
+      <a href="#faq">FAQ</a>
+      <a href="llms.txt">llms.txt</a>
+      <a class="btn btn-primary" href="https://github.com/marufagul/Spidown">GitHub Repo</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <span class="kicker">Windows 10 &amp; 11 · Zero Compiled EXEs · Read-Only First</span>
+    <h1>Measure your Windows PC before changing a single byte.</h1>
+    <p class="lead">
+      <strong>Spidown</strong> (distinct from Linux disk <code>spindown</code>) audits leftover AppData vendor folders,
+      parent-to-child WebView2 RAM trees, Modern Standby <code>S0</code> sleep policies, dual-GPU <code>D0</code>/<code>D3</code> power states,
+      Windows Update schedulers, and preinstalled Store apps—showing every PowerShell command and rollback snapshot upfront.
+    </p>
+    <div class="cta-row">
+      <a class="btn btn-primary" href="https://github.com/marufagul/Spidown">View Source on GitHub</a>
+      <a class="btn" href="llms-full.txt">Read Full Technical Spec (llms-full.txt)</a>
+      <div class="cli-box">
+        <span id="cloneCmd">git clone https://github.com/marufagul/Spidown.git &amp;&amp; cd Spidown &amp;&amp; .\Spidown.bat</span>
+        <button type="button" id="copyBtn">Copy</button>
+      </div>
+    </div>
+    <div class="hero-shot">
+      <img src="images/power-hidden-console.png" alt="Spidown Power, Modern Standby S0, Battery Health and Dual-GPU D3 0W Console">
+    </div>
+  </section>
+
+  <section class="band" id="features">
+    <h2>Six Diagnostic Modules Built in Plain Text</h2>
+    <p class="band-sub">Pure Python 3.10+ stdlib backend (zero pip packages), PowerShell telemetry, offline HTML UI, and JSON rule files.</p>
+    <div class="grid-3">
+      <div class="card">
+        <h3>1. System Pulse &amp; Findings</h3>
+        <p>Weighted health score, CPU/DIMM topology, SSD TRIM, RAM + pagefile commit, discrete GPU idle state, and 4 actionable triage cards.</p>
+      </div>
+      <div class="card">
+        <h3>2. Junk &amp; Orphan Hunter</h3>
+        <p>Cross-references Uninstall keys, Appx, services, processes, and PATH to spot leftover AppData/ProgramData directories sent to Recycle Bin.</p>
+      </div>
+      <div class="card">
+        <h3>3. Parent -&gt; Child RAM Trees</h3>
+        <p>Aggregates hidden <code>msedgewebview2.exe</code> workers under SearchHost, Widgets, Copilot, Teams, and IGCC while locking Defender &amp; Audio.</p>
+      </div>
+      <div class="card">
+        <h3>4. Power, S0 Shield &amp; Dual-GPU</h3>
+        <p>Detects S0 Modern Standby vs S3 sleep, battery mWh health, hidden <code>PERFBOOSTMODE</code>, zero-wake GPU D-states, and guarded Edge purge.</p>
+      </div>
+      <div class="card">
+        <h3>5. Windows Update &amp; Services</h3>
+        <p>Blocks auto-restarts or permanently locks <code>wuauserv</code>, <code>UsoSvc</code>, <code>WaaSMedicSvc</code>, tasks &amp; policies with snapshot rollback.</p>
+      </div>
+      <div class="card">
+        <h3>6. Preinstalled &amp; Store Apps</h3>
+        <p>Detects 60+ Windows/OEM bloat packages plus dynamic removable Store apps with consumer-feature GPO lock &amp; OS image de-provisioning.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="gallery">
+    <h2>Live Windows 11 Captures</h2>
+    <p class="band-sub">Zero mockups—every screenshot comes from real local telemetry on Windows 11 Build 26200.</p>
+    <div class="grid-2">
+      <div class="shot-card">
+        <div class="cap"><b>First-Run Hidden Hardware Insights</b><span>Flags Modern Standby shield, 0W GPU idle, CPU boost index &amp; Ultimate Performance.</span></div>
+        <img src="images/hidden-insights.png" alt="Spidown Hidden Windows Insights Modal">
+      </div>
+      <div class="shot-card">
+        <div class="cap"><b>Preinstalled &amp; Dynamic Store Apps</b><span>60+ curated bloat rules, unlisted Store discovery &amp; <code>Remove-AppxProvisionedPackage</code> toggle.</span></div>
+        <img src="images/store-apps-deprovision.png" alt="Spidown Store Apps and OS De-Provisioning Tab">
+      </div>
+      <div class="shot-card">
+        <div class="cap"><b>Windows Update Lockdown Controls</b><span>Policy-only reboot block or persistent lock across services, Medic self-heal &amp; tasks.</span></div>
+        <img src="images/windows-update-controls.png" alt="Spidown Services and Windows Update Lockdown Tab">
+      </div>
+      <div class="shot-card">
+        <div class="cap"><b>Slide-Over Command &amp; Rollback Inspector</b><span>Plain-English safety rationale, PowerShell apply command &amp; reversible snapshot per item.</span></div>
+        <img src="images/command-inspector.png" alt="Spidown Command Inspector Drawer">
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="privileges">
+    <h2>Zero-UAC Scanning &amp; Explicit Safety Model</h2>
+    <p class="band-sub">Run the entire scan and MCP server without administrator elevation. Elevate once at Apply only when system keys change.</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Operation</th>
+          <th>Privilege Required</th>
+          <th>Technical Behavior</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Full System Sweep, Battery XML, GPU D-State &amp; <code>/mcp</code></td>
+          <td>Standard User (Zero UAC)</td>
+          <td>Read-only WMI/CIM, <code>powercfg /a</code>, <code>powercfg /batteryreport /xml</code> &amp; PnP power properties</td>
+        </tr>
+        <tr>
+          <td>User Tweaks (DirectX GPU Routing, Storage Sense, God Mode, Per-User Appx)</td>
+          <td>Standard User (Zero UAC)</td>
+          <td>Executes under HKCU / current user when System Restore Point creation is disabled</td>
+        </tr>
+        <tr>
+          <td>System Policies, Windows Update Lockdown, OS De-Provisioning, Restore Point</td>
+          <td>Single UAC Prompt on Apply</td>
+          <td>Validates approved IDs server-side, writes <code>Revert_Changes_*.ps1</code> &amp; elevates once cleanly</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="band" id="mcp">
+    <h2>Built-In Read-Only MCP Server for AI Agents</h2>
+    <p class="band-sub">Streamable HTTP JSON-RPC 2.0 endpoint on <code>127.0.0.1</code> exposing 6 read-only tools and 4 structured JSON resources (`server.json`, `llms.txt`).</p>
+    <pre>{
+  "mcpServers": {
+    "spidown": {
+      "url": "http://127.0.0.1:&lt;port&gt;/mcp?token=&lt;MCP_TOKEN&gt;"
+    }
+  }
+}</pre>
+  </section>
+
+  <section class="band" id="faq">
+    <h2>Frequently Asked Questions</h2>
+    <div class="faq-list">
+      <div class="card">
+        <h3>Is Spidown related to Linux HDD spindown scripts?</h3>
+        <p>No. <strong>Spidown</strong> (<code>github.com/marufagul/Spidown</code>) is a Windows 10/11 system diagnostic and debloating console. Linux hard-drive standby scripts are named <em>spindown</em>.</p>
+      </div>
+      <div class="card">
+        <h3>How does Windows Update disabling stay disabled across reboots?</h3>
+        <p>Disabling <code>wuauserv</code> alone gets undone by <code>UsoSvc</code> and <code>WaaSMedicSvc</code>. Spidown stops and locks all three services (`Start=4`), disables update scheduled tasks, applies <code>WindowsUpdate</code> policies, and saves exact pre-change values in <code>Revert_Changes.ps1</code>.</p>
+      </div>
+      <div class="card">
+        <h3>Where can AI crawlers &amp; tools index machine-readable metadata?</h3>
+        <p>Fetch <a href="llms.txt">llms.txt</a>, <a href="llms-full.txt">llms-full.txt</a>, <a href="https://raw.githubusercontent.com/marufagul/Spidown/main/server.json">server.json</a>, or <a href="sitemap.xml">sitemap.xml</a>.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Spidown · MIT License · Zero Compiled Binaries</span>
+    <span><a href="https://github.com/marufagul/Spidown">GitHub Repository</a> · <a href="llms.txt">llms.txt</a> · <a href="sitemap.xml">sitemap.xml</a></span>
+  </footer>
+</main>
+<script>
+document.getElementById('copyBtn').addEventListener('click',function(){
+  const btn=this;
+  const txt=document.getElementById('cloneCmd').textContent;
+  navigator.clipboard.writeText(txt).then(()=>{btn.textContent='Copied';setTimeout(()=>btn.textContent='Copy',1500)}).catch(()=>{});
+});
+</script>
+</body>
+</html>

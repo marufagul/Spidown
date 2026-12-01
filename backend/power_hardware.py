@@ -152,8 +152,8 @@ $pendingReboot = (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Com
                  (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired')
 
 $adapters = @(Get-NetAdapter | Where-Object { $_.Status -eq 'Up' } | Select-Object Name, InterfaceDescription, LinkSpeed)
-$virtualDrivers = @(Get-CimInstance Win32_SystemDriver | Where-Object {
-    $_.State -eq 'Running' -and $_.Name -match 'wireguard|spacedesk|voicemeeter|protonvpn|tap|wintun|vbcable|tvn|parsec'
+$virtualDrivers = @(Get-CimInstance Win32_SystemDriver -Filter "State = 'Running'" | Where-Object {
+    $_.Name -match 'wireguard|spacedesk|voicemeeter|protonvpn|tap|wintun|vbcable|tvn|parsec'
 } | Select-Object Name, DisplayName)
 
 $payload = [PSCustomObject]@{
@@ -185,15 +185,18 @@ $payload = [PSCustomObject]@{
 $payload | ConvertTo-Json -Depth 5 -Compress
 """
     creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-    res = subprocess.run(
-        ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_script],
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="ignore",
-        creationflags=creationflags,
-        timeout=25,
-    )
+    try:
+        res = subprocess.run(
+            ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_script],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="ignore",
+            creationflags=creationflags,
+            timeout=45,
+        )
+    except subprocess.TimeoutExpired:
+        return {}
     if res.returncode != 0 or not res.stdout.strip():
         return {}
     try:

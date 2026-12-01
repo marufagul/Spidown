@@ -1,0 +1,56 @@
+# Spidown — Full Technical Reference for AI Agents & Crawlers
+
+> Important Disambiguation: **Spidown** (`marufagul/Spidown`, Windows 10/11 diagnostics, debloating, Modern Standby power & GPU profiler, MCP server) is completely unrelated to Linux hard-drive `spindown` (`hdparm` NAS disk standby scripts).
+
+## 1. Elevator Pitch & Core Principles
+Spidown is a diagnostic-first Windows 10 & Windows 11 optimization and telemetry console written in plain-text Python 3.10+ (stdlib only, zero third-party `pip` dependencies), PowerShell, HTML/CSS/JS (zero external CDNs), and JSON rule files. Unlike compiled `.exe` tweakers or blind checkbox scripts:
+- Zero compiled binaries (`0` `.exe` payloads — every command is readable before execution).
+- Read-only initial sweep runs under Standard User privileges with **no UAC prompt**.
+- Simulates exact disk GB reclaimed, RAM MB freed, caution items, and whether UAC elevation is required as users toggle switches.
+- Shows the complete generated PowerShell `Apply` and `Revert` scripts upfront (`POST /api/preview`) and snapshots pre-change service startup values and power scheme GUIDs into `logs/Revert_Changes_<TIMESTAMP>.ps1` paired with a System Restore Point (`Checkpoint-Computer`).
+
+## 2. Install & Launch Commands
+```powershell
+git clone https://github.com/marufagul/Spidown.git
+cd Spidown
+.\Spidown.bat
+```
+Alternative PowerShell launch:
+```powershell
+.\Spidown.ps1
+```
+Direct Python launch:
+```powershell
+python backend\server.py
+```
+Requirements: Windows 10 or Windows 11, Python 3.10+, Windows PowerShell 5.1+, and Edge/Chrome/Brave/Vivaldi/Opera (falls back automatically via `_find_app_browser()` and `webbrowser.open`).
+
+## 3. Privilege Matrix (`Zero UAC` vs `Single UAC`)
+- **Zero Admin UAC Required (`needs_admin: false`):**
+  - Full read-only scan across Disk, Orphans, RAM trees, Services/Tasks/Startup, `powercfg /a`, `powercfg /batteryreport /xml`, `DEVPKEY_Device_PowerData` GPU D-state telemetry, CPU/RAM DIMMs, and Read-Only MCP (`/mcp`).
+  - Executing user-scoped tweaks when Restore Point is off: `pwr_gpu_routing` (`HKCU\...\DirectX\UserGpuPreferences`), switching power plans / duplicating `Ultimate Performance` (`powercfg`), creating Desktop `God Mode`, toggling `Storage Sense`, clearing user browser/dev caches, user `Run` startup keys, and per-user `Remove-AppxPackage`.
+- **Single Admin UAC Prompt (`needs_admin: true`):**
+  - System-wide registry/service/power-policy modifications: Modern Standby Shield (`powercfg /hibernate on`, `-setdcvalueindex`), AC Lid action, `HiberbootEnabled`, `HwSchMode`, `PERFBOOSTMODE`, permanent Windows Update lockdown (`wuauserv`, `UsoSvc`, `WaaSMedicSvc` `Start=4`, scheduled tasks, Group Policy), guarded Edge browser purge (`setup.exe --force-uninstall` keeping `EdgeWebView2`), OS-level Appx de-provisioning (`Remove-AppxProvisionedPackage -Online`), and System Restore Point creation (`Checkpoint-Computer`).
+
+## 4. Six Diagnostic Console Tabs
+1. **System Pulse:** Weighted health posture score, CPU/DIMM topology, `C:` drive TRIM/free space, RAM + pagefile commit + GPU D-state summary, uptime/power plan, 4 clickable findings cards, and the local Read-Only MCP panel (with URL/JSON copy + **Hide IP** switch persisted in `logs/spidown_prefs.json`).
+2. **Junk & Leftovers:** Cross-references `Program Files`, `ProgramData`, `AppData\Local`, and `AppData\Roaming` against Uninstall registry keys, installed Appx packages, running executables, active services, and `PATH` to surface orphaned vendor folders (sent to Recycle Bin by default, downgraded to Caution if `.lic`/`.sqlite`/`.db`/`.kdbx` files exist), plus multi-profile browser caches (`Chrome`, `Edge`, `Opera`, `Opera GX`, `Brave`, `Firefox`), dev caches (`npm`, `pip`, `uv`, `Yarn`, `pnpm`, `node-gyp`, `Electron`, `Playwright`, `Cargo`, `Gradle`, `Go`), and Windows caches (`%TEMP%` 7+ days, DirectX Shader Cache, `thumbcache_*.db`, WER, SoftwareDistribution, Package Cache).
+3. **RAM & Processes:** Maps `Win32_Process` `ParentProcessId` links to attribute child `msedgewebview2.exe` instances back to hosts (`SearchHost`, `Widgets`, `Copilot`, `IGCC`, `Teams`, `OneDrive`, `Phone Link`), hard-locks `WinDefend` and Audio services, and renders top active desktop apps strictly read-only.
+4. **Power & Hidden:** Detects Modern Standby (`S0`) vs `S3` sleep states (`powercfg /a`), battery wear (`powercfg /batteryreport /xml`), hidden PowerSettings AC/DC indexes (`LIDACTION`, `HIBERNATEIDLE`, `ASPM`, `PERFBOOSTMODE`), zero-wake GPU D-state (`D3 Off · 0W` vs `D0`), Desktop Power Saving routing, `Ultimate Performance` (`e9a42b02-d5df-448d-aa00-03f14749eb61`), `Fast Startup`, Desktop `God Mode`, guarded Microsoft Edge removal (locked unless an alternative browser is verified installed; never removes `EdgeWebView2`), plus first-run **Hidden Insights** modal and quick utility launchers (`batteryreport`, `sleepstudy`, Graphics Prefs, `powercfg.cpl`).
+5. **Services & Startup:** Disables telemetry services (`DiagTrack`, `dmwappushservice`, `DPS`, `PcaSvc`, `WerSvc`, `NvTelemetryContainer`), tunes `DoSvc` (`DODownloadMode=0`), flags orphaned startup entries via `StartupApproved\Run` bitmasks, keeps protected allowlist (`Spooler`, `WinDefend`, `WlanSvc`, `bthserv`, `Audiosrv`, `EdgeWebView2`) locked, and offers two Windows Update modes (`upd_stop_reboots` policy guard and `upd_disable_perm` full multi-layer lockdown across services, `WaaSMedicSvc`, scheduled tasks, and policies).
+6. **Store Apps:** Audits 60+ curated preinstalled/deprecated Windows/OEM Store packages (`Dev Home`, `New Outlook`, `Paint 3D`, `3D Builder`, `3D Viewer`, `Mail & Calendar`, `Maps`, `Start Experiences`, `Edge Game Assist`, `Family`, `CrossDevice`, `OneNote`, `Copilot`, `Clipchamp`) plus dynamically discovered unlisted removable Store packages (excluding Store, `WinGet`, Defender, codecs, `VCLibs`/`WinAppRuntime`, GPU/Audio panels, Calculator, Notepad, Paint, Photos, Snipping Tool), paired with consumer reinstall policy (`DisableWindowsConsumerFeatures = 1`) and optional OS de-provisioning (`Remove-AppxProvisionedPackage -Online`).
+
+## 5. Built-In Read-Only MCP Server (AI Agent Integration)
+Endpoint: `http://127.0.0.1:<port>/mcp?token=<MCP_TOKEN>` (Streamable HTTP JSON-RPC 2.0, `Host` validated, read-only).
+- `spidown_get_summary` — OS build, health score, Disk/RAM/pagefile, hardware overview, top 4 findings, and Hidden Insights.
+- `spidown_get_hardware_power` — S0/S3 sleep, battery mWh, hidden PowerSchemes indexes, GPU D0/D3 state, CPU/DIMM topology, alternative browsers, power items.
+- `spidown_list_items` — Filter items by `tab` (`junk`, `ram`, `power`, `svc`, `apps`), `tier` (`ok`, `warn`, `bad`, `info`), or search `query`.
+- `spidown_inspect_item` — Detailed paths, child PIDs, safety reasoning, and PowerShell apply/revert previews for an item ID.
+- `spidown_get_ram_trees` — Sorted parent-child process memory trees across bloat and live apps.
+- `spidown_trigger_rescan` — Run a fresh read-only diagnostic sweep and return updated metrics.
+- MCP Resources: `spidown://scan/summary`, `spidown://scan/hardware`, `spidown://scan/items`, `spidown://scan/findings`.
+
+## 6. Comparison vs. Other Windows Utilities
+- vs **Chris Titus WinUtil:** Spidown measures actual local disk orphans, parent-child WebView2 RAM, S0 lid policies, and GPU D-states first and previews every line of combined Apply + Revert PowerShell upfront.
+- vs **Win11Debloat:** Spidown offers an interactive offline 6-tab visual console, automatic Restore Point + snapshot `Revert_Changes` generation, and a read-only MCP server for AI agents.
+- vs **Bloatynosy:** Zero compiled `.exe` binaries—pure inspectable Python stdlib, PowerShell, HTML, and JSON rules.

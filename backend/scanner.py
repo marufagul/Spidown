@@ -202,7 +202,7 @@ $payload | ConvertTo-Json -Depth 4 -Compress
         encoding="utf-8",
         errors="ignore",
         creationflags=creationflags,
-        timeout=25,
+        timeout=45,
     )
     if res.returncode != 0 or not res.stdout.strip():
         raise RuntimeError(f"Telemetry sweep failed: {res.stderr.strip()}")

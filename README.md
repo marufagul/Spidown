@@ -9,9 +9,10 @@
 [![Python 3.10+ Stdlib](https://img.shields.io/badge/Dependencies-Zero%20pip%20packages-1f6feb?style=flat-square)](#requirements)
 [![Plain Text Auditable](https://img.shields.io/badge/Binaries-Zero%20EXE%20wrappers-24c878?style=flat-square)](#safety-and-privilege-model)
 [![Read-Only MCP](https://img.shields.io/badge/MCP-6%20Read--Only%20Tools-3b89ff?style=flat-square)](#built-in-read-only-mcp-server)
+[![AI Ready: llms.txt](https://img.shields.io/badge/AI%20Agents-llms.txt%20%2B%20server.json-0ea5e9?style=flat-square)](llms.txt)
 [![License: MIT](https://img.shields.io/badge/License-MIT-475569?style=flat-square)](LICENSE)
 
-[Quick Start](#quick-start) · [Screenshots](#screenshots) · [How It Works](#how-it-works) · [What It Analyzes](#what-it-analyzes) · [Privileges & Safety](#safety-and-privilege-model) · [MCP Server](#built-in-read-only-mcp-server) · [Roadmap](#roadmap)
+[Project Page](https://marufagul.github.io/Spidown/) · [Quick Start](#quick-start) · [Screenshots](#screenshots) · [How It Works](#how-it-works) · [What It Analyzes](#what-it-analyzes) · [Privileges & Safety](#safety-and-privilege-model) · [MCP Server](#built-in-read-only-mcp-server) · [Roadmap](#roadmap)
 
 <br>
 
@@ -23,7 +24,7 @@
 
 Most Windows debloaters hand you a blind wall of checkboxes without ever looking at *your* hardware, power profile, or running processes—or distribute opaque compiled `.exe` binaries that hide what scripts actually run.
 
-**Spidown flips the model to diagnostic-first transparency:** it boots locally as a standard user with **zero UAC prompts**, builds a live hardware/disk/memory/power map of your machine, lets you inspect every single PowerShell command before execution, and records reversible rollback scripts alongside a System Restore Point.
+**Spidown** *(spelled `S-p-i-d-o-w-n`, unrelated to Linux hard-drive `spindown` scripts)* **flips the model to diagnostic-first transparency:** it boots locally as a standard user with **zero UAC prompts**, builds a live hardware/disk/memory/power map of your machine, lets you inspect every single PowerShell command before execution, and records reversible rollback scripts alongside a System Restore Point.
 
 > [!NOTE]
 > **No Administrator rights needed to scan or inspect.** Reading battery wear XML, Modern Standby `S0`/`S3` sleep states, zero-wake dual-GPU `D0`/`D3` states, orphan directories, process trees, and hosting the `/mcp` endpoint all run completely unprivileged. UAC elevation is requested **only if you explicitly apply** system-wide `HKLM`, service, or power-policy tweaks.
@@ -196,6 +197,8 @@ Use **Copy URL**, **Copy JSON**, or the **Hide IP** switch directly in System Pu
 
 ## Community & Standards
 
+- [Project Homepage (`https://marufagul.github.io/Spidown/`)](https://marufagul.github.io/Spidown/) — Landing showcase with Schema.org JSON-LD metadata & FAQ
+- [AI Agent Discovery (`llms.txt` / `llms-full.txt`)](llms.txt) · [MCP Registry Manifest (`server.json`)](server.json) — Machine-readable specs following `llmstxt.org` and MCP Registry schemas
 - [Technical Architecture](docs/ARCHITECTURE.md) — Concurrent collectors, orphan cross-referencing, localhost gates, and rollback pipeline
 - [UI/UX System & API Contract](docs/UI_UX_SYSTEM.md) — Graphite design tokens, `/api/*` routes, and `/mcp` JSON-RPC schema
 - [Contributing Guide](CONTRIBUTING.md) — Rule schemas, safety tiers, and local verification

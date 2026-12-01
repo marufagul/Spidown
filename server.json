@@ -1,0 +1,12 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.marufagul/spidown",
+  "title": "Spidown Read-Only Windows Diagnostics & Power/GPU MCP",
+  "description": "Read-only local Windows 10/11 telemetry MCP server analyzing orphaned AppData folders, parent-child WebView2 RAM trees, Modern Standby S0 sleep shields, battery health mWh, dual-GPU D0/D3 states, Windows Update policies, and Store bloatware.",
+  "version": "0.1.0",
+  "websiteUrl": "https://marufagul.github.io/Spidown/",
+  "repository": {
+    "url": "https://github.com/marufagul/Spidown",
+    "source": "github"
+  }
+}

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://marufagul.github.io/Spidown/sitemap.xml
