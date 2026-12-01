@@ -83,9 +83,11 @@ When installers remove software on Windows, gigabytes frequently remain orphaned
 - **Developer Caches:** Measures regenerable archives across `npm`, `pip`, `uv`, `Yarn`, `pnpm`, `node-gyp`, `Electron`, `Playwright`, `Cargo`, `Gradle`, and `Go`.
 - **System Caches:** Covers `User %TEMP%` & `C:\Windows\Temp` (7+ days old), `DirectX Shader Cache`, Explorer `thumbcache_*.db` (strictly filtered by filename prefix), `Windows Error Reporting (WER)`, `EdgeUpdate\Download`, `Delivery Optimization Cache`, `NVIDIA Downloader`, `SoftwareDistribution\Download`, and `Package Cache`.
 
-### D. Services, Tasks, Startup & Allowlist Enforcement (`Collector E`)
+### D. Services, Tasks, Windows Update Lockdown & Allowlist Enforcement (`Collector E`)
 - **Startup Verifier:** Cross-references `HKCU`/`HKLM\...\Run` with `StartupApproved\Run` binary flags (`0x02`/`0x06` Enabled vs `0x03`/`0x07` Disabled) and checks executable paths on disk to flag orphaned broken keys automatically.
+- **Windows Update Controls (`upd_stop_reboots`, `upd_disable_perm`):** Reads `wuauserv`, `UsoSvc`, and `WaaSMedicSvc` `Start` registry DWORDs alongside `WindowsUpdate` policies and scheduled tasks (`WindowsUpdate`, `UpdateOrchestrator`, `WaaSMedic`), offering either a reboot/driver-overwrite policy block or complete persistent service + task + policy lockdown with exact `Start`-value snapshot rollback.
 - **Hard-Locked Allowlist (`tier: "bad", locked: true`):** Core OS dependencies (`WinDefend`, `Spooler`, `WlanSvc`, `bthserv`, `Audiosrv`, `EdgeWebView2`) are rejected server-side inside `filter_approved_actions()`.
+- **Store Apps & Optional De-Provisioning (`appx_rules.json`):** Matches 60+ curated preinstalled/OEM packages and dynamically surfaces other removable non-framework Store apps (`Get-AppxPackage` + `Get-StartApps`) while excluding Store, WinGet, Codecs, VCLibs/WinAppRuntime, GPU/Audio control panels, and productivity essentials (`protected_prefixes`). When `deprovision_appx` is enabled, `executor.py` pairs `Remove-AppxPackage -AllUsers` with `Remove-AppxProvisionedPackage -Online`.
 
 ---
 

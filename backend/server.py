@@ -312,7 +312,8 @@ class SpidownHandler(BaseHTTPRequestHandler):
             gpo = req.get("gpo_lock")
             rp = bool(req.get("restore_point", True))
             rec = bool(req.get("recycle_bin", True))
-            pkg = build_scripts(data, ids, apply_gpo=gpo, create_rp=rp, use_recycle=rec)
+            deprov = bool(req.get("deprovision_appx", False))
+            pkg = build_scripts(data, ids, apply_gpo=gpo, create_rp=rp, use_recycle=rec, deprovision_appx=deprov)
             self._send_json({
                 "ok": pkg["count"] > 0,
                 "count": pkg["count"],
@@ -329,7 +330,8 @@ class SpidownHandler(BaseHTTPRequestHandler):
             gpo = req.get("gpo_lock")
             rp = bool(req.get("restore_point", True))
             rec = bool(req.get("recycle_bin", True))
-            ok, msg = APPLY_MGR.start_apply(data, ids, apply_gpo=gpo, create_rp=rp, use_recycle=rec)
+            deprov = bool(req.get("deprovision_appx", False))
+            ok, msg = APPLY_MGR.start_apply(data, ids, apply_gpo=gpo, create_rp=rp, use_recycle=rec, deprovision_appx=deprov)
             self._send_json({"ok": ok, "message": msg}, 200 if ok else 400)
             return
 

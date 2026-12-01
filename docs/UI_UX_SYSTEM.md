@@ -83,10 +83,10 @@ Persists non-sensitive UI preferences (`hide_insights_modal`, `hide_mcp_ip`) ins
 Executes strictly allowlisted non-destructive local utilities (`graphics_settings`, `power_options`, `battery_report`, `sleep_study`).
 
 ### `POST /api/preview` (Requires `X-Spidown-Token` Header)
-Accepts selected `ids` and options (`gpo_lock`, `restore_point`, `recycle_bin`), validates against the allowlist, and returns the exact combined `apply_script`, `revert_script`, `needs_admin`, and `count` without modifying the system.
+Accepts selected `ids` and options (`gpo_lock`, `deprovision_appx`, `restore_point`, `recycle_bin`), validates against the allowlist, and returns the exact combined `apply_script`, `revert_script`, `needs_admin`, and `count` without modifying the system.
 
 ### `POST /api/apply` (Requires `X-Spidown-Token` Header)
-Accepts **only** trusted item IDs (`ids`, `gpo_lock`, `restore_point`, `recycle_bin` — never raw shell code from the client), generates timestamped scripts in `Spidown/logs/`, creates a System Restore Point, and runs once cleanly.
+Accepts **only** trusted item IDs (`ids`, `gpo_lock`, `deprovision_appx`, `restore_point`, `recycle_bin` — never raw shell code from the client), generates timestamped scripts in `Spidown/logs/`, creates a System Restore Point, and runs once cleanly.
 
 ### `GET /api/apply/status`
 Streams execution progress (`step` 0–4) plus structured per-item outcome entries (`results`: `{id, name, status, detail}`) from `Spidown_Status_*.json`.

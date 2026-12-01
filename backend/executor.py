@@ -23,7 +23,7 @@ def _ps_quote(s):
     return "'" + str(s).replace("'", "''") + "'"
 
 
-def _build_item_commands(iid, act, use_recycle):
+def _build_item_commands(iid, act, use_recycle, deprovision_appx=False):
     """Return (apply_cmd_lines, revert_cmd_lines) for a single validated action."""
     kind = act["kind"]
     app = []
@@ -247,11 +247,62 @@ def _build_item_commands(iid, act, use_recycle):
 
     elif kind == "remove_appx":
         qpkg = _ps_quote(act["pkg_name"])
-        app.append(f"Get-AppxPackage -Name {qpkg} | Remove-AppxPackage -ErrorAction SilentlyContinue")
+        if deprovision_appx:
+            app.extend([
+                f"Get-AppxPackage -Name {qpkg} -AllUsers | Remove-AppxPackage -AllUsers -ErrorAction SilentlyContinue",
+                f"Get-AppxProvisionedPackage -Online | Where-Object {{ $_.DisplayName -eq {qpkg} }} | Remove-AppxProvisionedPackage -Online -ErrorAction SilentlyContinue | Out-Null",
+            ])
+        else:
+            app.append(f"Get-AppxPackage -Name {qpkg} | Remove-AppxPackage -ErrorAction SilentlyContinue")
         if act.get("winget_id"):
             rev.append(f"winget install --id {act['winget_id']} --source msstore --accept-package-agreements")
         else:
             rev.append(f"# Store package {act['pkg_name']} can be restored from Microsoft Store")
+
+    elif kind == "windows_update_policy":
+        app.extend([
+            "New-Item -Path 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate' -Force | Out-Null",
+            "New-Item -Path 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU' -Force | Out-Null",
+            "Set-ItemProperty -Path 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU' -Name 'AUOptions' -Value 2 -Type DWord",
+            "Set-ItemProperty -Path 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU' -Name 'NoAutoRebootWithLoggedOnUsers' -Value 1 -Type DWord",
+            "Set-ItemProperty -Path 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate' -Name 'ExcludeWUDriversInQualityUpdates' -Value 1 -Type DWord",
+        ])
+        rev.extend([
+            "Remove-ItemProperty -Path 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU' -Name 'AUOptions','NoAutoRebootWithLoggedOnUsers' -ErrorAction SilentlyContinue",
+            "Remove-ItemProperty -Path 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate' -Name 'ExcludeWUDriversInQualityUpdates' -ErrorAction SilentlyContinue",
+        ])
+
+    elif kind == "disable_windows_update":
+        prior_starts = act.get("prior_starts") or {"wuauserv": 3, "UsoSvc": 2, "WaaSMedicSvc": 3}
+        app.extend([
+            "New-Item -Path 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate' -Force | Out-Null",
+            "New-Item -Path 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU' -Force | Out-Null",
+            "Set-ItemProperty -Path 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU' -Name 'NoAutoUpdate' -Value 1 -Type DWord",
+            "Set-ItemProperty -Path 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU' -Name 'AUOptions' -Value 1 -Type DWord",
+            "Set-ItemProperty -Path 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU' -Name 'NoAutoRebootWithLoggedOnUsers' -Value 1 -Type DWord",
+            "Set-ItemProperty -Path 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate' -Name 'DoNotConnectToWindowsUpdateInternetLocations' -Value 1 -Type DWord",
+            "Set-ItemProperty -Path 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate' -Name 'DisableWindowsUpdateAccess' -Value 1 -Type DWord",
+            "Set-ItemProperty -Path 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate' -Name 'ExcludeWUDriversInQualityUpdates' -Value 1 -Type DWord",
+            "foreach ($ws in @('wuauserv','UsoSvc','WaaSMedicSvc')) {",
+            "  Stop-Service -Name $ws -Force -ErrorAction SilentlyContinue",
+            "  sc.exe config $ws start= disabled 2>$null | Out-Null",
+            "  $sp = \"HKLM:\\SYSTEM\\CurrentControlSet\\Services\\$ws\"",
+            "  if (Test-Path $sp) { Set-ItemProperty -Path $sp -Name 'Start' -Value 4 -Type DWord -ErrorAction SilentlyContinue }",
+            "}",
+            "Get-ScheduledTask | Where-Object { $_.TaskPath -match 'WindowsUpdate|UpdateOrchestrator|WaaSMedic' } | Disable-ScheduledTask -ErrorAction SilentlyContinue | Out-Null",
+        ])
+        rev.extend([
+            "Remove-ItemProperty -Path 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU' -Name 'NoAutoUpdate','AUOptions','NoAutoRebootWithLoggedOnUsers' -ErrorAction SilentlyContinue",
+            "Remove-ItemProperty -Path 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate' -Name 'DoNotConnectToWindowsUpdateInternetLocations','DisableWindowsUpdateAccess','ExcludeWUDriversInQualityUpdates' -ErrorAction SilentlyContinue",
+        ])
+        for ws, st_val in prior_starts.items():
+            qws = _ps_quote(ws)
+            ps_mode = "Automatic" if int(st_val) == 2 else "Manual"
+            rev.extend([
+                f"Set-ItemProperty -Path 'HKLM:\\SYSTEM\\CurrentControlSet\\Services\\{ws}' -Name 'Start' -Value {int(st_val)} -Type DWord -ErrorAction SilentlyContinue",
+                f"Set-Service -Name {qws} -StartupType {ps_mode} -ErrorAction SilentlyContinue",
+            ])
+        rev.append("Get-ScheduledTask | Where-Object { $_.TaskPath -match 'WindowsUpdate|UpdateOrchestrator|WaaSMedic' } | Enable-ScheduledTask -ErrorAction SilentlyContinue | Out-Null")
 
     elif kind == "power_action":
         _append_power_commands(act, app, rev)
@@ -425,7 +476,7 @@ def filter_approved_actions(scan_data, selected_ids):
     return approved
 
 
-def build_scripts(scan_data, selected_ids, apply_gpo=None, create_rp=True, use_recycle=True, ts=None, status_json_path=None):
+def build_scripts(scan_data, selected_ids, apply_gpo=None, create_rp=True, use_recycle=True, deprovision_appx=False, ts=None, status_json_path=None):
     """
     Generate exact combined Apply and Revert PowerShell scripts cleanly.
     Shared by both read-only Preview (`POST /api/preview`) and Execution (`POST /api/apply`).
@@ -434,7 +485,12 @@ def build_scripts(scan_data, selected_ids, apply_gpo=None, create_rp=True, use_r
     ts = ts or datetime.now().strftime("%Y%m%d_%H%M%S")
     date_short = ts[:8]
     status_target = status_json_path or os.path.join(LOGS_DIR, f"Spidown_Status_{ts}.json")
-    needs_admin = any(act.get("needs_admin") for _, act, _ in approved) or (apply_gpo is not None) or create_rp
+    needs_admin = (
+        any(act.get("needs_admin") for _, act, _ in approved)
+        or (apply_gpo is not None)
+        or create_rp
+        or (bool(deprovision_appx) and any(act.get("kind") == "remove_appx" for _, act, _ in approved))
+    )
     warnings = [u["name"] for _, act, u in approved if act.get("tier") == "warn"]
 
     apply_lines = [
@@ -472,7 +528,7 @@ def build_scripts(scan_data, selected_ids, apply_gpo=None, create_rp=True, use_r
     apply_lines.append("Write-Step 2")
 
     for iid, act, _ui_item in approved:
-        item_app, item_rev = _build_item_commands(iid, act, use_recycle)
+        item_app, item_rev = _build_item_commands(iid, act, use_recycle, deprovision_appx=bool(deprovision_appx))
         q_id = _ps_quote(iid)
         q_name = _ps_quote(act["name"])
         apply_lines.append(f"# --- {act['name']} ({iid}) ---")
@@ -541,7 +597,7 @@ class ApplyManager:
             out["results"] = list(self.state.get("results") or [])
             return out
 
-    def start_apply(self, scan_data, selected_ids, apply_gpo=None, create_rp=True, use_recycle=True):
+    def start_apply(self, scan_data, selected_ids, apply_gpo=None, create_rp=True, use_recycle=True, deprovision_appx=False):
         with self._lock:
             if self.state["running"]:
                 return False, "An apply operation is already running."
@@ -554,6 +610,7 @@ class ApplyManager:
                 apply_gpo=apply_gpo,
                 create_rp=create_rp,
                 use_recycle=use_recycle,
+                deprovision_appx=bool(deprovision_appx),
                 ts=ts,
                 status_json_path=status_json_path,
             )

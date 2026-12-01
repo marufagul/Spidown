@@ -1,4 +1,47 @@
 {
+  "protected_prefixes": [
+    "Microsoft.WindowsStore",
+    "Microsoft.StorePurchaseApp",
+    "Microsoft.Winget.Source",
+    "Microsoft.DesktopAppInstaller",
+    "Microsoft.Services.Store",
+    "Microsoft.SecHealthUI",
+    "Microsoft.WindowsCalculator",
+    "Microsoft.WindowsNotepad",
+    "Microsoft.Paint",
+    "Microsoft.ScreenSketch",
+    "Microsoft.Windows.Photos",
+    "Microsoft.MicrosoftEdge.Stable",
+    "Microsoft.MicrosoftEdgeDevToolsClient",
+    "Microsoft.EdgeDevtoolsPlugin",
+    "Microsoft.ApplicationCompatibilityEnhancements",
+    "Microsoft.VCLibs",
+    "Microsoft.NET.Native",
+    "Microsoft.UI.Xaml",
+    "Microsoft.WindowsAppRuntime",
+    "MicrosoftCorporationII.WinAppRuntime",
+    "Microsoft.LanguageExperiencePack",
+    "Microsoft.Ink.Handwriting",
+    "MicrosoftWindows.Speech",
+    "Microsoft.HEIFImageExtension",
+    "Microsoft.HEVCVideoExtension",
+    "Microsoft.AV1VideoExtension",
+    "Microsoft.AVCEncoderVideoExtension",
+    "Microsoft.MPEG2VideoExtension",
+    "Microsoft.RawImageExtension",
+    "Microsoft.VP9VideoExtensions",
+    "Microsoft.WebMediaExtensions",
+    "Microsoft.WebpImageExtension",
+    "NVIDIACorp.NVIDIAControlPanel",
+    "RealtekSemiconductorCorp.RealtekAudioControl",
+    "AppUp.IntelGraphicsExperience",
+    "DTSInc.DTSAudioProcessing",
+    "Microsoft.WindowsTerminal",
+    "Microsoft.PowerShell",
+    "Microsoft.VisualStudioCode",
+    "PythonSoftwareFoundation.",
+    "WinRAR.ShellExtension"
+  ],
   "apps": [
     {
       "match": "Microsoft.Copilot",
@@ -9,6 +52,117 @@
       "winget_id": "9NHTSMRB6KFW",
       "what": "Pre-installed AI assistant wrapper.",
       "why": "Standalone app; removing it does not break Windows stability or Edge browsing."
+    },
+    {
+      "match": "Microsoft.Windows.DevHome",
+      "name": "Dev Home (Retired)",
+      "pub": "Microsoft Corporation",
+      "tier": "ok",
+      "hue": 215,
+      "winget_id": "9N8MHTPHNG7F",
+      "what": "Deprecated Windows developer dashboard preinstalled on Windows 11.",
+      "why": "Microsoft officially deprecated Dev Home in 2025; safe to remove."
+    },
+    {
+      "match": "Microsoft.OutlookForWindows",
+      "name": "Outlook (New)",
+      "pub": "Microsoft Corporation",
+      "tier": "ok",
+      "hue": 205,
+      "winget_id": "9NRX63209R7B",
+      "what": "Web-wrapped replacement email client bundled with Windows 11.",
+      "why": "Safe to uninstall if you use webmail, Thunderbird, or classic desktop Office Outlook."
+    },
+    {
+      "match": "Microsoft.MSPaint",
+      "exact": true,
+      "name": "Paint 3D (Discontinued)",
+      "pub": "Microsoft Corporation",
+      "tier": "ok",
+      "hue": 195,
+      "winget_id": "9NBLGGH5FV99",
+      "what": "Discontinued legacy UWP Paint 3D package (separate from standard Paint).",
+      "why": "Microsoft retired Paint 3D in 2024; safe to remove without affecting modern Windows Paint."
+    },
+    {
+      "match": "Microsoft.3DBuilder",
+      "name": "3D Builder",
+      "pub": "Microsoft Corporation",
+      "tier": "ok",
+      "hue": 200,
+      "winget_id": "9WZDNCRFJ3T6",
+      "what": "Discontinued 3D printing and model viewer app.",
+      "why": "Legacy bundled app with zero OS dependencies."
+    },
+    {
+      "match": "Microsoft.Microsoft3DViewer",
+      "name": "3D Viewer",
+      "pub": "Microsoft Corporation",
+      "tier": "ok",
+      "hue": 225,
+      "winget_id": "9NBLGGH42THS",
+      "what": "Legacy UWP 3D model viewer.",
+      "why": "Safe to remove unless viewing .glb/.fbx files natively."
+    },
+    {
+      "match": "microsoft.windowscommunicationsapps",
+      "name": "Mail and Calendar (Legacy)",
+      "pub": "Microsoft Corporation",
+      "tier": "ok",
+      "hue": 208,
+      "winget_id": "9WZDNCRFHVQM",
+      "what": "Retired UWP Mail & Calendar client.",
+      "why": "End-of-support legacy package left behind on Windows upgrades."
+    },
+    {
+      "match": "Microsoft.WindowsMaps",
+      "name": "Windows Maps",
+      "pub": "Microsoft Corporation",
+      "tier": "ok",
+      "hue": 190,
+      "winget_id": "9WZDNCRDTBVB",
+      "what": "Offline desktop maps client.",
+      "why": "Deprecated by Microsoft; safe to uninstall."
+    },
+    {
+      "match": "Microsoft.StartExperiencesApp",
+      "name": "Start Experiences App",
+      "pub": "Microsoft Corporation",
+      "tier": "ok",
+      "hue": 218,
+      "winget_id": "",
+      "what": "MSN/Start menu promotional content companion app.",
+      "why": "Delivers Start menu feed cards; safe to remove."
+    },
+    {
+      "match": "Microsoft.Edge.GameAssist",
+      "name": "Edge Game Assist",
+      "pub": "Microsoft Corporation",
+      "tier": "ok",
+      "hue": 170,
+      "winget_id": "",
+      "what": "Embedded Edge browser overlay companion for Xbox Game Bar.",
+      "why": "Unnecessary background companion if you do not browse inside Game Bar."
+    },
+    {
+      "match": "MicrosoftCorporationII.MicrosoftFamily",
+      "name": "Microsoft Family Safety",
+      "pub": "Microsoft Corporation",
+      "tier": "ok",
+      "hue": 150,
+      "winget_id": "9PDJDJS743XF",
+      "what": "Parental control & screen-time companion app.",
+      "why": "Safe to remove on personal machines not managed by Microsoft Family groups."
+    },
+    {
+      "match": "MicrosoftWindows.CrossDevice",
+      "name": "Cross Device Experience Host",
+      "pub": "Microsoft Corporation",
+      "tier": "ok",
+      "hue": 182,
+      "winget_id": "",
+      "what": "Background bridge for Windows 11 mobile camera/notification linking.",
+      "why": "Safe to uninstall if you do not link an Android/iOS device to Windows."
     },
     {
       "match": "MicrosoftWindows.Client.WebExperience",
@@ -39,6 +193,16 @@
       "winget_id": "9P1J8S7CCWWT",
       "what": "Web-wrapped video editor bundled with Windows 11.",
       "why": "Independent consumer app; safe to remove if unused."
+    },
+    {
+      "match": "Microsoft.MicrosoftOfficeHub",
+      "name": "Microsoft 365 (Office) Hub",
+      "pub": "Microsoft Corporation",
+      "tier": "ok",
+      "hue": 14,
+      "winget_id": "9WZDNCRD29V9",
+      "what": "Promotional launcher for Microsoft 365 subscriptions.",
+      "why": "Does not remove standalone desktop Office apps; safe to uninstall."
     },
     {
       "match": "Microsoft.BingNews",
@@ -151,6 +315,244 @@
       "why": "Safe to remove if you don't use Microsoft To Do."
     },
     {
+      "match": "Microsoft.549981C3F5F10",
+      "name": "Cortana (Legacy)",
+      "pub": "Microsoft Corporation",
+      "tier": "ok",
+      "hue": 212,
+      "winget_id": "",
+      "what": "Retired Cortana desktop assistant wrapper.",
+      "why": "Discontinued by Microsoft; safe to uninstall."
+    },
+    {
+      "match": "Microsoft.Whiteboard",
+      "name": "Microsoft Whiteboard",
+      "pub": "Microsoft Corporation",
+      "tier": "ok",
+      "hue": 225,
+      "winget_id": "9MSPC6MP8FM4",
+      "what": "Collaborative canvas app.",
+      "why": "Safe to remove if unused."
+    },
+    {
+      "match": "Microsoft.SkypeApp",
+      "name": "Skype",
+      "pub": "Skype",
+      "tier": "ok",
+      "hue": 198,
+      "winget_id": "9WZDNCRFJ364",
+      "what": "Consumer Skype UWP bundle.",
+      "why": "Retired / safe to remove."
+    },
+    {
+      "match": "Microsoft.Messaging",
+      "name": "Microsoft Messaging",
+      "pub": "Microsoft Corporation",
+      "tier": "ok",
+      "hue": 185,
+      "winget_id": "",
+      "what": "Legacy carrier SMS app.",
+      "why": "Obsolete on modern PCs."
+    },
+    {
+      "match": "Microsoft.OneConnect",
+      "name": "Mobile Plans",
+      "pub": "Microsoft Corporation",
+      "tier": "ok",
+      "hue": 175,
+      "winget_id": "",
+      "what": "Cellular eSIM operator portal.",
+      "why": "Unused on laptops without cellular modems."
+    },
+    {
+      "match": "Microsoft.Print3D",
+      "name": "Print 3D",
+      "pub": "Microsoft Corporation",
+      "tier": "ok",
+      "hue": 200,
+      "winget_id": "",
+      "what": "Legacy 3D printer slicing utility.",
+      "why": "Safe to remove."
+    },
+    {
+      "match": "Microsoft.Wallet",
+      "name": "Microsoft Pay (Wallet)",
+      "pub": "Microsoft Corporation",
+      "tier": "ok",
+      "hue": 190,
+      "winget_id": "",
+      "what": "Retired payment wrapper.",
+      "why": "Discontinued; safe to uninstall."
+    },
+    {
+      "match": "SpotifyAB.SpotifyMusic",
+      "name": "Spotify (Store Stub)",
+      "pub": "Spotify AB",
+      "tier": "ok",
+      "hue": 140,
+      "winget_id": "9NCBCSZSJRSB",
+      "what": "Bundled Store Spotify stub/app.",
+      "why": "Safe to uninstall if unused or using Spotify web/desktop installer."
+    },
+    {
+      "match": "BytedancePte.Ltd.TikTok",
+      "name": "TikTok (Store)",
+      "pub": "TikTok",
+      "tier": "ok",
+      "hue": 340,
+      "winget_id": "",
+      "what": "Promotional Store wrapper.",
+      "why": "Safe to uninstall."
+    },
+    {
+      "match": "FACEBOOK.FACEBOOK",
+      "name": "Facebook (Store)",
+      "pub": "Meta",
+      "tier": "ok",
+      "hue": 220,
+      "winget_id": "",
+      "what": "Promotional Store wrapper.",
+      "why": "Safe to uninstall."
+    },
+    {
+      "match": "Facebook.InstagramBeta",
+      "name": "Instagram (Store)",
+      "pub": "Meta",
+      "tier": "ok",
+      "hue": 320,
+      "winget_id": "",
+      "what": "Promotional Store wrapper.",
+      "why": "Safe to uninstall."
+    },
+    {
+      "match": "AmazonVideo.PrimeVideo",
+      "name": "Prime Video (Store)",
+      "pub": "Amazon",
+      "tier": "ok",
+      "hue": 195,
+      "winget_id": "",
+      "what": "Bundled streaming stub.",
+      "why": "Safe to uninstall; accessible in any browser."
+    },
+    {
+      "match": "Disney.37853FC22B2CE",
+      "name": "Disney+ (Store)",
+      "pub": "Disney",
+      "tier": "ok",
+      "hue": 230,
+      "winget_id": "",
+      "what": "Bundled streaming stub.",
+      "why": "Safe to uninstall."
+    },
+    {
+      "match": "7EE7776C.LinkedInforWindows",
+      "name": "LinkedIn (Store)",
+      "pub": "LinkedIn",
+      "tier": "ok",
+      "hue": 210,
+      "winget_id": "",
+      "what": "Bundled social PWA stub.",
+      "why": "Safe to uninstall."
+    },
+    {
+      "match": "4DF9E0F8.Netflix",
+      "name": "Netflix (Store)",
+      "pub": "Netflix",
+      "tier": "ok",
+      "hue": 0,
+      "winget_id": "",
+      "what": "Bundled streaming stub.",
+      "why": "Safe to uninstall."
+    },
+    {
+      "match": "AdobeNotificationClient",
+      "name": "Adobe Notification Client",
+      "pub": "Adobe Systems",
+      "tier": "ok",
+      "hue": 5,
+      "winget_id": "",
+      "what": "Promotional Adobe tray notifier.",
+      "why": "Safe to uninstall."
+    },
+    {
+      "match": "Microsoft.Office.OneNote",
+      "exact": true,
+      "name": "OneNote for Windows",
+      "pub": "Microsoft Corporation",
+      "tier": "warn",
+      "note": "Keep if you use UWP OneNote notes.",
+      "hue": 270,
+      "winget_id": "",
+      "what": "Preinstalled UWP OneNote app.",
+      "why": "Safe to remove if you don't store local notebooks in OneNote UWP."
+    },
+    {
+      "match": "Microsoft.Office.OneNoteVirtualPrinter",
+      "name": "OneNote Virtual Printer",
+      "pub": "Microsoft Corporation",
+      "tier": "warn",
+      "note": "Only needed if printing directly to OneNote.",
+      "hue": 272,
+      "winget_id": "",
+      "what": "Send to OneNote virtual printer extension.",
+      "why": "Optional printer bridge for OneNote."
+    },
+    {
+      "match": "Microsoft.MicrosoftStickyNotes",
+      "name": "Sticky Notes",
+      "pub": "Microsoft Corporation",
+      "tier": "warn",
+      "note": "Keep if you save desktop notes inside Sticky Notes.",
+      "hue": 48,
+      "winget_id": "9NBLGGH4QGHW",
+      "what": "Desktop sticky notes app.",
+      "why": "Remove only if unused."
+    },
+    {
+      "match": "Microsoft.WindowsAlarms",
+      "name": "Windows Clock & Alarms",
+      "pub": "Microsoft Corporation",
+      "tier": "warn",
+      "note": "Keep if you use Windows timers, alarms, or Focus Sessions.",
+      "hue": 200,
+      "winget_id": "9WZDNCRFJ3PR",
+      "what": "Built-in Clock, timer, stopwatch & Focus Sessions app.",
+      "why": "Standalone utility; safe if unused."
+    },
+    {
+      "match": "Microsoft.WindowsCamera",
+      "name": "Windows Camera",
+      "pub": "Microsoft Corporation",
+      "tier": "warn",
+      "note": "Keep if using the built-in Camera app; browser Zoom/Meet still works via drivers.",
+      "hue": 215,
+      "winget_id": "9WZDNCRFJBBG",
+      "what": "Built-in Store Camera app (separate from webcam drivers).",
+      "why": "Uninstallable UWP app; webcam drivers remain untouched."
+    },
+    {
+      "match": "Microsoft.WindowsSoundRecorder",
+      "name": "Sound Recorder",
+      "pub": "Microsoft Corporation",
+      "tier": "warn",
+      "note": "Keep if you record voice memos quickly in Windows.",
+      "hue": 350,
+      "winget_id": "9WZDNCRFHWKN",
+      "what": "Built-in audio voice recorder.",
+      "why": "Standalone UWP app."
+    },
+    {
+      "match": "Microsoft.WindowsScan",
+      "name": "Windows Scan",
+      "pub": "Microsoft Corporation",
+      "tier": "warn",
+      "note": "Keep if scanning documents from a flatbed printer/scanner.",
+      "hue": 190,
+      "winget_id": "9WZDNCRFJ3PV",
+      "what": "UWP document scanner companion.",
+      "why": "Optional scanner utility."
+    },
+    {
       "match": "Microsoft.ZuneMusic",
       "name": "Windows Media Player (Modern)",
       "pub": "Microsoft Corporation",
@@ -237,6 +639,38 @@
       "winget_id": "9NZKPSTSNW4P",
       "what": "Win+G gaming overlay.",
       "why": "Only needed if using Xbox Game Bar."
+    },
+    {
+      "match": "Microsoft.XboxIdentityProvider",
+      "name": "Xbox Identity Provider",
+      "pub": "Microsoft Corporation",
+      "tier": "warn",
+      "note": "Only remove if not using Xbox / Game Pass sign-in.",
+      "hue": 128,
+      "winget_id": "",
+      "what": "Background Xbox Live sign-in bridge.",
+      "why": "Needed only for Microsoft Store Xbox authentication."
+    },
+    {
+      "match": "Microsoft.XboxSpeechToTextOverlay",
+      "name": "Xbox Game Speech Overlay",
+      "pub": "Microsoft Corporation",
+      "tier": "ok",
+      "hue": 132,
+      "winget_id": "",
+      "what": "Accessibility speech-to-text overlay for Xbox parties.",
+      "why": "Unused outside Xbox Live voice chat."
+    },
+    {
+      "match": "Microsoft.Xbox.TCUI",
+      "name": "Xbox Live In-Game Experience",
+      "pub": "Microsoft Corporation",
+      "tier": "warn",
+      "note": "Only needed for Xbox Live Store game overlays.",
+      "hue": 134,
+      "winget_id": "",
+      "what": "Xbox Live modal overlay host.",
+      "why": "Unused outside Microsoft Store Xbox games."
     }
   ]
 }

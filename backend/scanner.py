@@ -97,7 +97,8 @@ $schemeGuid = if ($rawScheme -match '([a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{
 $procs = Get-CimInstance Win32_Process | Select-Object ProcessId, ParentProcessId, Name, WorkingSetSize, ExecutablePath
 $svcs = Get-CimInstance Win32_Service | Select-Object Name, DisplayName, @{N='Status';E={$_.State}}, StartMode, PathName
 $tasks = Get-ScheduledTask | Where-Object { $_.State -ne 'Disabled' } | Select-Object TaskName, TaskPath, @{N='State';E={$_.State.ToString()}}
-$appx = Get-AppxPackage | Select-Object Name, PackageFullName, Publisher, InstallLocation
+$appx = Get-AppxPackage | Select-Object Name, PackageFamilyName, PackageFullName, Publisher, InstallLocation, IsFramework, IsResourcePackage, NonRemovable, @{N='SignatureKind';E={$_.SignatureKind.ToString()}}
+$startApps = Get-StartApps | Select-Object Name, AppID
 
 $uninstall = @()
 foreach ($regPath in @(
@@ -146,6 +147,22 @@ $p2 = (Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\WindowsStore' -Name '
 if ($p1 -eq 1 -or $p2 -eq 1) { $gpoVal = 1 }
 $doMode = (Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization' -Name 'DODownloadMode').DODownloadMode
 
+$wuSvcs = @{}
+foreach ($ws in @('wuauserv','UsoSvc','WaaSMedicSvc')) {
+    $wp = "HKLM:\SYSTEM\CurrentControlSet\Services\$ws"
+    if (Test-Path $wp) { $wuSvcs[$ws] = (Get-ItemProperty $wp -Name 'Start').Start }
+}
+$wuAuPath = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU'
+$wuBasePath = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate'
+$wuPol = [PSCustomObject]@{
+    no_auto_update = (Get-ItemProperty $wuAuPath -Name 'NoAutoUpdate').NoAutoUpdate
+    au_options = (Get-ItemProperty $wuAuPath -Name 'AUOptions').AUOptions
+    no_auto_reboot = (Get-ItemProperty $wuAuPath -Name 'NoAutoRebootWithLoggedOnUsers').NoAutoRebootWithLoggedOnUsers
+    no_wu_net = (Get-ItemProperty $wuBasePath -Name 'DoNotConnectToWindowsUpdateInternetLocations').DoNotConnectToWindowsUpdateInternetLocations
+    disable_access = (Get-ItemProperty $wuBasePath -Name 'DisableWindowsUpdateAccess').DisableWindowsUpdateAccess
+    exclude_drivers = (Get-ItemProperty $wuBasePath -Name 'ExcludeWUDriversInQualityUpdates').ExcludeWUDriversInQualityUpdates
+}
+
 $lastBootIso = if ($os.LastBootUpTime) { $os.LastBootUpTime.ToString('yyyy-MM-ddTHH:mm:ss') } else { '' }
 
 $payload = [PSCustomObject]@{
@@ -167,10 +184,13 @@ $payload = [PSCustomObject]@{
     services = $svcs
     tasks = $tasks
     appx = $appx
+    start_apps = $startApps
     uninstall = $uninstall
     run_keys = $runKeys
     gpo_locked = ($gpoVal -eq 1)
     do_mode = $doMode
+    wu_svcs = $wuSvcs
+    wu_pol = $wuPol
 }
 $payload | ConvertTo-Json -Depth 4 -Compress
 """
@@ -222,6 +242,244 @@ def _extract_exe_path(raw_cmd):
         if candidate.lower().endswith(".exe"):
             return os.path.expandvars(candidate)
     return os.path.expandvars(parts[0])
+
+
+def _clean_publisher(raw_pub):
+    """Extract readable publisher CN from Appx X.500 subject string."""
+    s = (raw_pub or "").strip()
+    m = re.search(r"O=([^,]+)", s) or re.search(r"CN=([^,]+)", s)
+    pub = (m.group(1) if m else s).strip()
+    if len(pub) == 36 and pub.count("-") == 4:
+        return "Microsoft Store Publisher"
+    return pub[:44] if pub else "Store Publisher"
+
+
+def _prettify_pkg_name(pkg_name):
+    """Turn Appx identifier like '8497DDF3.MyApp' or 'Vendor.AppName' into readable label."""
+    parts = [p for p in str(pkg_name or "").split(".") if p]
+    if len(parts) >= 2 and re.fullmatch(r"[0-9A-Za-z]{6,12}", parts[0]):
+        parts = parts[1:]
+    if parts and parts[0].lower() in ("microsoft", "microsoftwindows", "microsoftcorporationii"):
+        parts = parts[1:]
+    label = " ".join(parts) or str(pkg_name)
+    return re.sub(r"([a-z])([A-Z])", r"\1 \2", label).strip()
+
+
+def _append_windows_update_items(raw, svc_map, tasks, items, action_map):
+    """Audit Windows Update services, self-heal Medic lock, and Update Policies."""
+    wu_svcs = raw.get("wu_svcs") or {}
+    wu_pol = raw.get("wu_pol") or {}
+    tracked = ["wuauserv", "UsoSvc", "WaaSMedicSvc"]
+    prior_starts = {}
+    any_enabled = False
+    for sn in tracked:
+        st_reg = wu_svcs.get(sn)
+        s_info = svc_map.get(sn.lower()) or {}
+        if st_reg is None:
+            mode_str = (s_info.get("StartMode") or "").lower()
+            st_reg = 4 if mode_str == "disabled" else (2 if mode_str.startswith("auto") else 3)
+        prior_starts[sn] = int(st_reg)
+        if int(st_reg) != 4 or (s_info.get("Status") or "").lower() == "running":
+            any_enabled = True
+
+    wu_tasks = [
+        (t.get("TaskPath") or "", t.get("TaskName") or "")
+        for t in tasks
+        if any(k in (t.get("TaskPath") or "").lower() for k in ("windowsupdate", "updateorchestrator", "waasmedic"))
+    ]
+    perm_locked = (not any_enabled) and (wu_pol.get("no_auto_update") == 1) and len(wu_tasks) == 0
+
+    if perm_locked:
+        items.append({
+            "id": "upd_perm_status",
+            "tab": "svc",
+            "g": "upd",
+            "type": "WU Lockdown",
+            "name": "Windows Update Is Permanently Disabled",
+            "tier": "info",
+            "sel": False,
+            "locked": True,
+            "needs_admin": False,
+            "note": "wuauserv, UsoSvc & WaaSMedicSvc set to Start=4 with NoAutoUpdate=1 policy active.",
+            "what": "Windows Update daemon, Update Orchestrator, WaaSMedic self-heal, and update schedulers are turned off.",
+            "why": "Confirmed via Services registry and WindowsUpdate policy keys.",
+            "cmd": "# Already permanently disabled — run prior Revert_Changes script to restore updates anytime",
+            "rev": "# Already verified",
+        })
+        return
+
+    pol_reboots_set = (
+        wu_pol.get("no_auto_reboot") == 1
+        and wu_pol.get("au_options") == 2
+        and wu_pol.get("exclude_drivers") == 1
+    )
+    if not pol_reboots_set:
+        items.append({
+            "id": "upd_stop_reboots",
+            "tab": "svc",
+            "g": "upd",
+            "type": "Policy",
+            "name": "Stop Unexpected Auto-Reboots & Driver Overwrites (Keep Updates Manual)",
+            "tier": "warn",
+            "sel": False,
+            "needs_admin": True,
+            "note": "Keeps Windows Update functional on demand while blocking forced restarts and silent driver replacements.",
+            "what": "Sets AUOptions=2 (Notify before download), NoAutoRebootWithLoggedOnUsers=1, and ExcludeWUDriversInQualityUpdates=1.",
+            "why": "Prevents Windows Update from rebooting mid-session or overwriting tuned NVIDIA/Realtek drivers.",
+            "cmd": "reg add \"HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU\" /v NoAutoRebootWithLoggedOnUsers /t REG_DWORD /d 1 /f\nreg add \"HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\" /v ExcludeWUDriversInQualityUpdates /t REG_DWORD /d 1 /f",
+            "rev": "reg delete \"HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU\" /v NoAutoRebootWithLoggedOnUsers /f",
+        })
+        action_map["upd_stop_reboots"] = {
+            "kind": "windows_update_policy",
+            "needs_admin": True,
+            "locked": False,
+            "tier": "warn",
+            "name": "Stop Unexpected Auto-Reboots & Driver Overwrites",
+        }
+
+    running_list = [sn for sn in tracked if (svc_map.get(sn.lower()) or {}).get("Status", "").lower() == "running"]
+    live_note = f"Currently active: {', '.join(running_list) if running_list else 'Ready'}"
+    items.append({
+        "id": "upd_disable_perm",
+        "tab": "svc",
+        "g": "upd",
+        "type": "WU Lockdown",
+        "name": "Permanently Disable Windows Update (Services, Medic Self-Heal & Policies)",
+        "tier": "warn",
+        "sel": False,
+        "needs_admin": True,
+        "note": f"{live_note} · Also pauses Store app installs & WU Defender definitions until reverted via Revert_Changes.ps1.",
+        "what": "Stops & sets Start=4 (Disabled) across wuauserv, UsoSvc, and WaaSMedicSvc, disables WindowsUpdate/UpdateOrchestrator/WaaSMedic scheduled tasks, and locks WindowsUpdate policies (NoAutoUpdate=1).",
+        "why": "Stopping wuauserv alone is undone within hours by UsoSvc and WaaSMedicSvc. Locking all three layers prevents automatic reactivation across reboots and preserves exact pre-change Start values in Revert_Changes.ps1.",
+        "cmd": "Stop-Service wuauserv,UsoSvc,WaaSMedicSvc -Force\nSet-ItemProperty 'HKLM:\\SYSTEM\\CurrentControlSet\\Services\\wuauserv','...\\UsoSvc','...\\WaaSMedicSvc' -Name Start -Value 4\nreg add \"...\\WindowsUpdate\\AU\" /v NoAutoUpdate /t REG_DWORD /d 1 /f",
+        "rev": "Restores exact prior Start values across wuauserv/UsoSvc/WaaSMedicSvc, re-enables Update tasks, and clears lockdown policies.",
+    })
+    action_map["upd_disable_perm"] = {
+        "kind": "disable_windows_update",
+        "prior_starts": prior_starts,
+        "tasks": wu_tasks,
+        "needs_admin": True,
+        "locked": False,
+        "tier": "warn",
+        "name": "Permanently Disable Windows Update",
+    }
+
+
+def _append_store_app_items(raw, appx_rules, items, action_map):
+    """Discover both curated preinstalled bloatware and other removable Store apps cleanly."""
+    appx_list = raw.get("appx") or []
+    start_map = {}
+    for sa in raw.get("start_apps") or []:
+        appid = sa.get("AppID") or ""
+        sname = (sa.get("Name") or "").strip()
+        if "!" in appid and sname:
+            fam = appid.split("!", 1)[0].lower()
+            start_map.setdefault(fam, sname)
+
+    app_by_name = {}
+    for pkg in appx_list:
+        pname = pkg.get("Name") or ""
+        if pname and pname.lower() not in app_by_name:
+            app_by_name[pname.lower()] = pkg
+
+    matched_lower = set()
+    a_idx = 0
+
+    def _add_app(pkg, name, pub, cat, tier, note, what, why, winget_id="", hue=210):
+        nonlocal a_idx
+        a_idx += 1
+        aid = f"app_{a_idx}"
+        iloc = pkg.get("InstallLocation") or ""
+        sz = 0
+        if iloc and os.path.exists(iloc):
+            sz, _ = _dir_size_bytes(iloc, max_seconds=0.25)
+        size_gb = round(max(sz / (1024 ** 3), 0.02), 2)
+        pkg_name = pkg.get("Name") or ""
+        rev = f"winget install --id {winget_id} --source msstore --accept-package-agreements" if winget_id else "# Can be reinstalled anytime from Microsoft Store"
+        items.append({
+            "id": aid,
+            "tab": "apps",
+            "cat": cat,
+            "name": name,
+            "pub": pub,
+            "size": size_gb,
+            "tier": tier,
+            "sel": tier == "ok",
+            "needs_admin": False,
+            "letter": (name[:1] or "A").upper(),
+            "hue": hue,
+            "note": note,
+            "what": what,
+            "why": why,
+            "cmd": f"Get-AppxPackage '{pkg_name}' | Remove-AppxPackage",
+            "rev": rev,
+        })
+        action_map[aid] = {
+            "kind": "remove_appx",
+            "pkg_name": pkg_name,
+            "winget_id": winget_id,
+            "needs_admin": False,
+            "locked": False,
+            "tier": tier,
+            "name": name,
+        }
+
+    # Pass 1: Curated Windows 10/11 & OEM bloatware catalog
+    for rule in appx_rules["apps"]:
+        m_low = rule["match"].lower()
+        exact = bool(rule.get("exact", False))
+        matched_pkg = None
+        if exact:
+            matched_pkg = app_by_name.get(m_low)
+        else:
+            for pname_low, pinfo in app_by_name.items():
+                if m_low in pname_low:
+                    matched_pkg = pinfo
+                    break
+        if not matched_pkg:
+            continue
+        matched_lower.add((matched_pkg.get("Name") or "").lower())
+        _add_app(
+            matched_pkg,
+            rule["name"],
+            rule["pub"],
+            rule["tier"],
+            rule["tier"],
+            rule.get("note", ""),
+            rule["what"],
+            rule["why"],
+            rule.get("winget_id") or "",
+            rule.get("hue", 210),
+        )
+
+    # Pass 2: Dynamic discovery of leftover removable Store apps not in protected allowlist
+    prot_prefixes = tuple(p.lower() for p in appx_rules.get("protected_prefixes", []))
+    for pname_low, pkg in sorted(app_by_name.items()):
+        if pname_low in matched_lower:
+            continue
+        if pkg.get("IsFramework") or pkg.get("IsResourcePackage") or pkg.get("NonRemovable"):
+            continue
+        if (pkg.get("SignatureKind") or "").lower() == "system":
+            continue
+        if pname_low.startswith(prot_prefixes):
+            continue
+
+        pname = pkg.get("Name") or ""
+        fam_low = (pkg.get("PackageFamilyName") or "").lower()
+        disp_name = start_map.get(fam_low) or _prettify_pkg_name(pname)
+        pub = _clean_publisher(pkg.get("Publisher"))
+        _add_app(
+            pkg,
+            disp_name,
+            pub,
+            "store",
+            "warn",
+            f"Detected removable Store package ({pname}). Unchecked by default — review before removing.",
+            f"Installed Store / vendor Appx package '{pname}'.",
+            "Dynamically discovered non-system Appx package outside OS runtimes, codecs, and hardware control panels.",
+            "",
+            215,
+        )
 
 
 def run_full_scan():
@@ -944,6 +1202,8 @@ def run_full_scan():
                     "name": tw["name"],
                 }
 
+    _append_windows_update_items(raw, svc_map, tasks, items, action_map)
+
     # Protected allowlist (ALWAYS rendered locked!)
     for pr in svc_rules["protected"]:
         items.append({
@@ -963,57 +1223,9 @@ def run_full_scan():
         })
 
     # -------------------------------------------------------------------------
-    # 4. STORE APPS (APPX PACKAGES)
+    # 4. STORE APPS & PREINSTALLED BLOATWARE (`apps` tab)
     # -------------------------------------------------------------------------
-    app_map = {a.get("Name"): a for a in appx_list}
-    a_idx = 0
-    for rule in appx_rules["apps"]:
-        matched_pkg = None
-        for pname, pinfo in app_map.items():
-            if rule["match"].lower() in pname.lower():
-                matched_pkg = pinfo
-                break
-        if not matched_pkg:
-            continue
-
-        a_idx += 1
-        aid = f"app_{a_idx}"
-        iloc = matched_pkg.get("InstallLocation") or ""
-        sz = 0
-        if iloc and os.path.exists(iloc):
-            sz, _ = _dir_size_bytes(iloc, max_seconds=0.35)
-        size_gb = round(max(sz / (1024 ** 3), 0.02), 2)
-        pkg_name = matched_pkg.get("Name")
-        winget_id = rule.get("winget_id") or ""
-        rev = f"winget install --id {winget_id} --source msstore --accept-package-agreements" if winget_id else "# Can be reinstalled anytime from Microsoft Store"
-
-        items.append({
-            "id": aid,
-            "tab": "apps",
-            "cat": rule["tier"],
-            "name": rule["name"],
-            "pub": rule["pub"],
-            "size": size_gb,
-            "tier": rule["tier"],
-            "sel": rule["tier"] == "ok",
-            "needs_admin": False,
-            "letter": rule["name"][0].upper(),
-            "hue": rule["hue"],
-            "note": rule.get("note", ""),
-            "what": rule["what"],
-            "why": rule["why"],
-            "cmd": f"Get-AppxPackage '{pkg_name}' | Remove-AppxPackage",
-            "rev": rev,
-        })
-        action_map[aid] = {
-            "kind": "remove_appx",
-            "pkg_name": pkg_name,
-            "winget_id": winget_id,
-            "needs_admin": False,
-            "locked": False,
-            "tier": rule["tier"],
-            "name": rule["name"],
-        }
+    _append_store_app_items(raw, appx_rules, items, action_map)
 
     # -------------------------------------------------------------------------
     # 5. DEEP HARDWARE, POWER, DUAL-GPU & HIDDEN SETTINGS (`power` tab)
@@ -1041,9 +1253,6 @@ def run_full_scan():
         score -= 8
     if hw_meta.get("is_dual_gpu") and not hw_meta.get("gpu_powersave_routing"):
         score -= 5
-    if free_gb / max(total_gb, 1) < 0.20:
-        score -= 10
-    health_score = max(25, min(98, score))
     if free_gb / max(total_gb, 1) < 0.20:
         score -= 10
     health_score = max(25, min(98, score))
@@ -1120,13 +1329,19 @@ def run_full_scan():
             "sub": "Protected OS services remain hard-locked on the allowlist.",
         })
 
+    safe_apps = len([i for i in items if i["tab"] == "apps" and i.get("tier") == "ok"])
     if bloat_apps > 0:
+        title_txt = (
+            f"{safe_apps} preinstalled bloat + {bloat_apps - safe_apps} reviewable Store apps"
+            if safe_apps and bloat_apps > safe_apps
+            else (f"{safe_apps} preinstalled bloat apps ready to remove" if safe_apps else f"{bloat_apps} optional Store apps available to review")
+        )
         findings.append({
             "goto": "apps",
             "icon": "package",
             "cls": "warn",
-            "title": f"{bloat_apps} optional Microsoft Store bloat apps found",
-            "sub": "Plus a Group Policy lock to prevent Windows Updates from reinstalling them",
+            "title": title_txt,
+            "sub": "Includes consumer-app reinstall lock and optional Provisioned OS image cleanup",
         })
     else:
         findings.append({

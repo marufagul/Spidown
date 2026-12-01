@@ -68,6 +68,18 @@ flowchart LR
       <img src="docs/images/ram-process-trees.png" alt="RAM and Process Trees tab" width="100%">
     </td>
     <td width="50%" valign="top">
+      <strong>Preinstalled &amp; Store App Cleanup + OS De-Provisioning</strong><br>
+      <sub>Detects 60+ preinstalled Windows/OEM packages plus dynamic Store apps, consumer-app reinstall lock, and optional <code>Remove-AppxProvisionedPackage -Online</code>.</sub><br><br>
+      <img src="docs/images/store-apps-deprovision.png" alt="Store and Preinstalled Apps tab with De-Provision toggle" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>Windows Update Lockdown &amp; Auto-Restart Guard</strong><br>
+      <sub>Offers either a gentle auto-reboot/driver-overwrite policy block or permanent lockdown across <code>wuauserv</code>, <code>UsoSvc</code>, <code>WaaSMedicSvc</code>, tasks, and policies with snapshot rollback.</sub><br><br>
+      <img src="docs/images/windows-update-controls.png" alt="Services and Windows Update control switches" width="100%">
+    </td>
+    <td width="50%" valign="top">
       <strong>Light Instrumentation Theme</strong><br>
       <sub>One-click dark and light themes with crisp tabular metrics, proportional hardware strip, and offline SVG iconography.</sub><br><br>
       <img src="docs/images/power-hidden-light.png" alt="Power and Hidden tab in Light Mode" width="100%">
@@ -117,8 +129,8 @@ Or launch directly from PowerShell:
 | **2. Junk & Leftovers** | Orphaned vendor directories (`Program Files`, `ProgramData`, `AppData`), multi-profile browser caches, dev caches (`npm`, `pip`, `uv`, `Cargo`, `Playwright`, `Gradle`, `Go`), and Windows caches | Moves orphans to **Windows Recycle Bin**; downgrades folders containing `.lic`/`.sqlite`/`.db`/`.kdbx` to Caution |
 | **3. RAM & Processes** | Groups `Win32_Process` parent-child trees (`SearchHost` -> `EdgeWebView2`, `Widgets`, `Copilot`, `IGCC`, `Teams`, `OneDrive`) + heaviest active user apps | Active apps stay **Read-Only** telemetry; Windows Defender & Audio stay hard-locked |
 | **4. Power & Hidden** | `powercfg /a` (`S0` vs `S3`), battery `mWh` wear XML, `LIDACTION`, `HIBERNATEIDLE`, `ASPM`, `PERFBOOSTMODE`, `DEVPKEY_Device_PowerData` GPU `D0`/`D3`, `Ultimate Performance`, Edge detection | Protects hibernation on `S0` laptops; **Microsoft Edge Purge** stays locked until another browser (`Chrome`, `Firefox`, `Opera`, `Brave`, `Vivaldi`) is verified installed while keeping `EdgeWebView2` intact |
-| **5. Services & Startup** | Telemetry services (`DiagTrack`, `DPS`, `PcaSvc`, `WerSvc`, `DoSvc`), scheduled tasks, and `HKCU`/`HKLM` `StartupApproved\Run` status + dead startup link checks | Snapshots prior `StartupType` and registry values; Defender, `Spooler`, `WLAN`, Bluetooth, and Audio are hard-locked |
-| **6. Store Apps** | Installed Store Appx packages with real footprint sizes plus `DisableWindowsConsumerFeatures` policy check | Policy toggle blocks silent Store consumer app reinstalls across updates |
+| **5. Services & Startup** | Telemetry services (`DiagTrack`, `DPS`, `PcaSvc`, `WerSvc`, `DoSvc`), scheduled tasks, **Windows Update Policy & Permanent Lockdown** (`wuauserv`, `UsoSvc`, `WaaSMedicSvc`, update tasks, `NoAutoUpdate=1`), and `StartupApproved\Run` checks | Snapshots exact prior service `Start` DWORDs (`2`/`3`/`4`) and re-enables tasks cleanly on revert; Defender, `Spooler`, `WLAN`, Bluetooth, Audio, and `EdgeWebView2` remain hard-locked |
+| **6. Store Apps** | **60+ curated Windows 10/11 & OEM packages** (`Dev Home`, `New Outlook`, `Paint 3D`, `3D Builder/Viewer`, `Maps`, `Mail & Calendar`, `Microsoft Family`, `CrossDevice`, `OneNote`, `Copilot`, `Clipchamp`) **plus dynamic discovery** of unlisted removable Store apps (with live Start Menu names) | Protects Store, `WinGet`, Defender, Codecs, `VCLibs`/runtimes, hardware control panels, Calculator, Notepad, Paint, and Photos; supports per-user `Remove-AppxPackage` (`No UAC`), `DisableWindowsConsumerFeatures = 1` lock, and optional **Provisioned OS image removal** (`Remove-AppxProvisionedPackage -Online`) |
 
 <details>
 <summary><strong>Deep Technical Coverage (Windows GUIDs, Registries & Heuristics)</strong></summary>
@@ -174,9 +186,9 @@ Use **Copy URL**, **Copy JSON**, or the **Hide IP** switch directly in System Pu
 
 ## Roadmap
 
-`v0.1.0` delivers the read-only collector, Graphite Instrumentation console, **Power & Dual-GPU** engine, combined PowerShell script previewer, rollback snapshots, and read-only MCP server. Next milestones:
+`v0.1.0` delivers the read-only collector, Graphite Instrumentation console, **Power & Dual-GPU** engine, **Windows Update lockdown & policy controls**, **60+ Appx + dynamic Store app discovery with optional OS de-provisioning**, combined PowerShell script previewer, rollback snapshots, and read-only MCP server. Next milestones:
 
-- **v0.2 — Provisioned Appx & Deep AI/Privacy Controls:** Image-level `Remove-AppxProvisionedPackage -Online`, 35–60+ optional services & Shell Startup folder `.lnk` audits, Windows 11 Recall / Edge Sidebar / OneDrive removal controls, and TrustedInstaller ACL fallback detection.
+- **v0.2 — Deep AI, Recall & Expanded Subsystem Catalog:** Expand optional telemetry/subsystem coverage to 35–60+ services & Shell Startup `.lnk` verification, granular Windows 11 Recall / Edge Sidebar / OneDrive removal controls, and TrustedInstaller ACL fallback diagnostics.
 - **v0.3 — Hardware-Aware Profiles & Diffing:** One-click presets (**Safe Minimal**, **Laptop Battery & Gaming**, **Strict Privacy**), JSON baseline snapshot diffing across Windows updates, and full WCAG 2.1 AA modal focus-trap completion ([`ACCESSIBILITY.md`](ACCESSIBILITY.md)).
 - **v0.4 — Headless CLI & Multi-Volume Rules:** Unattended `--scan-json` audit exports and secondary-drive (`D:\`, `E:\`) orphan scanning.
 

@@ -433,22 +433,24 @@ section.tab.active{display:block;animation:fadeSlide .18s ease-out}
 .chev.open{transform:rotate(180deg)}
 
 /* ================ STORE APPS TAB ================ */
+.gpo-stack{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:10px;margin-bottom:14px}
 .gpo-card{
-  display:flex;align-items:center;gap:14px;
-  background:var(--surface);border:1px solid var(--accent-border);
-  border-radius:10px;padding:14px 16px;margin-bottom:14px;
+  display:flex;align-items:center;gap:13px;
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:10px;padding:12px 15px;
 }
+.gpo-card.primary{border-color:var(--accent-border)}
 .gpo-card .lucide{color:var(--accent);width:20px;height:20px}
-.gpo-card b{font-size:13.5px}
+.gpo-card b{font-size:13px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .gpo-card p{font-size:12px;color:var(--text-2);margin-top:2px}
-.apps-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:10px}
+.apps-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
 .appcard{
   display:block;background:var(--surface);border:1px solid var(--border);
   border-radius:10px;padding:14px;cursor:pointer;position:relative;
   transition:border-color .15s ease,background .15s ease;
 }
 .appcard:hover{border-color:var(--border-strong);background:var(--surface-hover)}
-.appcard.on{border-color:var(--accent);background:var(--accent-soft)}
+.appcard.on{border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent)}
 .appcard input{position:absolute;opacity:0}
 .app-top{display:flex;align-items:center;gap:10px}
 .avatar{
@@ -459,7 +461,8 @@ section.tab.active{display:block;animation:fadeSlide .18s ease-out}
 .appcard.on .avatar{background:var(--accent-strong);border-color:var(--accent-strong);color:#fff}
 .app-name{font-weight:600;font-size:13px}
 .app-pub{font-size:11px;color:var(--text-3);margin-top:1px}
-.app-foot{display:flex;align-items:center;justify-content:space-between;margin-top:10px}
+.app-foot{display:flex;align-items:center;justify-content:space-between;margin-top:10px;gap:6px}
+.app-foot-r{display:flex;align-items:center;gap:4px}
 .app-size{font-family:var(--mono);font-size:12px;color:var(--text-2);font-variant-numeric:tabular-nums}
 
 /* ================ STATES: SKELETON & EMPTY / ERROR ================ */
@@ -825,20 +828,32 @@ section.tab.active{display:block;animation:fadeSlide .18s ease-out}
           <h2><i data-lucide="package"></i> Store &amp; Preinstalled Apps</h2>
           <p>Installed Appx packages with disk usage on this PC. Enable the consumer features policy below to block silent Store reinstalls during updates.</p>
         </div>
-        <div class="gpo-card">
-          <i data-lucide="shield-check"></i>
-          <div class="grow">
-            <b>Block automatic reinstall of consumer apps</b>
-            <p>Sets policy <span class="mono">DisableWindowsConsumerFeatures = 1</span> across CloudContent &amp; WindowsStore.</p>
+        <div class="gpo-stack">
+          <div class="gpo-card primary">
+            <i data-lucide="shield-check"></i>
+            <div class="grow">
+              <b>Block automatic reinstall of consumer apps <span class="uac-tag">UAC</span></b>
+              <p>Sets policy <span class="mono">DisableWindowsConsumerFeatures = 1</span> across CloudContent &amp; WindowsStore.</p>
+            </div>
+            <label class="sw"><input type="checkbox" id="gpoChk"><span class="track"></span></label>
           </div>
-          <label class="sw"><input type="checkbox" id="gpoChk"><span class="track"></span></label>
+          <div class="gpo-card">
+            <i data-lucide="layers"></i>
+            <div class="grow">
+              <b>De-provision removed apps from OS image <span class="uac-tag">UAC</span></b>
+              <p>Runs <span class="mono">Remove-AppxProvisionedPackage -Online</span> so removed preinstalled apps never return on new profiles.</p>
+            </div>
+            <label class="sw"><input type="checkbox" id="deprovChk"><span class="track"></span></label>
+          </div>
         </div>
-        <div class="tab-tools">
+        <div class="tab-tools" id="appsTools">
           <button class="chip active" data-chip="apps" data-g="all">All <span id="c-apps-all"></span></button>
-          <button class="chip" data-chip="apps" data-g="ok"><span class="dot" style="background:var(--ok)"></span> Safe to remove</button>
-          <button class="chip" data-chip="apps" data-g="warn"><span class="dot" style="background:var(--warn)"></span> Review first</button>
+          <button class="chip" data-chip="apps" data-g="ok"><span class="dot" style="background:var(--ok)"></span> Safe bloat</button>
+          <button class="chip" data-chip="apps" data-g="warn"><span class="dot" style="background:var(--warn)"></span> Optional MS</button>
+          <button class="chip" data-chip="apps" data-g="store">Other Store</button>
           <button class="tool-btn safe" data-actsafe="apps"><i data-lucide="check-check"></i> Select safe</button>
           <button class="tool-btn" data-actclear="apps">Clear tab</button>
+          <label class="search"><i data-lucide="search"></i><input placeholder="Filter installed apps…" id="q-apps"></label>
         </div>
         <div class="apps-grid" id="appsGrid"></div>
       </section>
@@ -1053,7 +1068,7 @@ let MCP_INFO=null;
 let HIDDEN_INSIGHTS=[];
 let INITIAL_GPO=false;
 let LAST_PREVIEW={apply_script:'',revert_script:'',active:'apply'};
-const S={tab:'pulse',junk:{g:'all',q:''},power:{g:'all',q:''},svc:{g:'all',q:''},apps:{g:'all'},drawer:null};
+const S={tab:'pulse',junk:{g:'all',q:''},power:{g:'all',q:''},svc:{g:'all',q:''},apps:{g:'all',q:''},drawer:null};
 const byId=id=>ITEMS.find(i=>i.id===id);
 
 function renderMcpCard(){
@@ -1263,7 +1278,7 @@ const GNAME={
   telemetry:'Telemetry & Diagnostics',
   search:'Search & Indexing',
   xbox:'Xbox & Game Recording',
-  upd:'Background App Updaters',
+  upd:'Windows Update & App Updaters',
   startup:'Logon Startup Keys (Run)',
   disk:'System & UI Responsiveness',
   prot:'Protected OS Allowlist (Never Touched)',
@@ -1278,16 +1293,23 @@ function renderApps(){
   const maxA=Math.max(0.05,...appItems.map(i=>i.size||0));
   let list=appItems;
   if(f.g!=='all')list=list.filter(i=>i.cat===f.g);
+  if(f.q)list=list.filter(i=>(i.name+' '+i.pub+' '+(i.note||'')).toLowerCase().includes(f.q));
   $('#appsGrid').innerHTML=list.map(i=>`
     <label class="appcard ${i.sel?'on':''}">
       <input type="checkbox" data-sel="${esc(i.id)}" ${i.sel?'checked':''}>
       <div class="app-top">
         <div class="avatar">${esc(i.letter)}</div>
-        <div><div class="app-name">${esc(i.name)}</div><div class="app-pub">${esc(i.pub)}</div></div>
+        <div class="grow" style="min-width:0"><div class="app-name">${esc(i.name)}</div><div class="app-pub">${esc(i.pub)}</div></div>
       </div>
       <div class="meter" style="margin-top:10px"><i style="width:${Math.min(100,(i.size/maxA*100)).toFixed(0)}%"></i></div>
-      <div class="app-foot">${tierBadge(i.tier)}<span class="app-size">${i.size.toFixed(2)} GB</span></div>
-    </label>`).join('')||`<div class="empty-state" style="grid-column:1/-1"><i data-lucide="check-circle-2"></i><span>No matching preinstalled bloat apps found.</span></div>`;
+      <div class="app-foot">
+        ${tierBadge(i.tier)}
+        <div class="app-foot-r">
+          <span class="app-size">${i.size.toFixed(2)} GB</span>
+          <button type="button" class="iconbtn" data-info="${esc(i.id)}" aria-label="Inspect ${esc(i.name)}"><i data-lucide="terminal"></i></button>
+        </div>
+      </div>
+    </label>`).join('')||`<div class="empty-state" style="grid-column:1/-1"><i data-lucide="check-circle-2"></i><span>No matching preinstalled or Store apps found.</span></div>`;
   $('#c-apps-all').textContent=`(${appItems.length})`;
 }
 
@@ -1296,12 +1318,13 @@ function renderAll(){renderJunk();renderRam();renderPower();renderSvc();renderAp
 function recalc(){
   const sel=ITEMS.filter(i=>i.sel&&!i.locked&&i.tier!=='info');
   const gpoChanged=$('#gpoChk').checked!==INITIAL_GPO;
+  const deprovApps=!!$('#deprovChk').checked&&sel.some(i=>i.tab==='apps');
   const totalSel=sel.length+(gpoChanged?1:0);
   const disk=sel.reduce((a,b)=>a+(b.size||0),0);
   const ram=sel.reduce((a,b)=>a+(b.ram||0),0);
   const tasks=sel.filter(i=>i.tab==='svc'||i.tab==='power').length;
   const warn=sel.filter(i=>i.tier==='warn').length;
-  const needsAdmin=sel.some(i=>i.needs_admin)||gpoChanged;
+  const needsAdmin=sel.some(i=>i.needs_admin)||gpoChanged||deprovApps;
 
   $('#simDisk').textContent=fmtDisk(disk);
   $('#simRam').textContent=fmtRam(ram);
@@ -1363,6 +1386,7 @@ function collectApplyPayload(){
     payload:{
       ids:sel.map(i=>i.id),
       gpo_lock:gpoChanged?$('#gpoChk').checked:null,
+      deprovision_appx:!!$('#deprovChk').checked,
       restore_point:true,
       recycle_bin:true,
     },
@@ -1640,7 +1664,7 @@ document.body.addEventListener('click',e=>{
     return;
   }
   const info=e.target.closest('[data-info]');
-  if(info){openDrawer(info.dataset.info);return;}
+  if(info){e.preventDefault();openDrawer(info.dataset.info);return;}
   const row=e.target.closest('.row[data-id]');
   if(row&&!e.target.closest('input,label,button,.sw,.chk'))openDrawer(row.dataset.id);
 });
@@ -1648,6 +1672,7 @@ document.body.addEventListener('click',e=>{
 $('#q-junk').addEventListener('input',e=>{S.junk.q=e.target.value.toLowerCase();renderJunk();icons()});
 $('#q-power').addEventListener('input',e=>{S.power.q=e.target.value.toLowerCase();renderPower();icons()});
 $('#q-svc').addEventListener('input',e=>{S.svc.q=e.target.value.toLowerCase();renderSvc();icons()});
+$('#q-apps').addEventListener('input',e=>{S.apps.q=e.target.value.toLowerCase();renderApps();icons()});
 $('#insightsBtn').addEventListener('click',openInsightsModal);
 $('#insCloseTop').addEventListener('click',()=>$('#insightsModal').classList.remove('show'));
 $('#insLaterBtn').addEventListener('click',()=>$('#insightsModal').classList.remove('show'));
@@ -1658,7 +1683,7 @@ $('#insNeverBtn').addEventListener('click',()=>{
   $('#insightsModal').classList.remove('show');
   toast('Startup insights muted — click Hidden Insights in top bar anytime');
 });
-$('#resetBtn').addEventListener('click',()=>{ITEMS.forEach(i=>i.sel=false);$('#gpoChk').checked=INITIAL_GPO;renderAll();recalc()});
+$('#resetBtn').addEventListener('click',()=>{ITEMS.forEach(i=>i.sel=false);$('#gpoChk').checked=INITIAL_GPO;$('#deprovChk').checked=false;renderAll();recalc()});
 $('#rescanBtn').addEventListener('click',()=>rescanSystem(true));
 $('#retryScanBtn').addEventListener('click',loadInitialScan);
 $('#sourceBtn').addEventListener('click',()=>window.open('https://github.com/marufagul/Spidown','_blank'));
@@ -1684,6 +1709,7 @@ $('#dwCopy').addEventListener('click',()=>{
   navigator.clipboard.writeText(S.drawer.cmd).then(()=>toast('Command copied')).catch(()=>toast('Copy failed'));
 });
 $('#gpoChk').addEventListener('change',()=>recalc());
+$('#deprovChk').addEventListener('change',()=>recalc());
 $('#mcpHideChk').addEventListener('change',e=>{
   const v=e.target.checked;
   localStorage.setItem('spidown_hide_mcp',v?'1':'0');
